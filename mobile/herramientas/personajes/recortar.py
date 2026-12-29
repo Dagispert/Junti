@@ -33,7 +33,7 @@ def mayor(m, n=1):
 
 def color(n, x0, y0, x1, y1, base, quita=None):
     al = A[y0:y1, x0:x1].copy()
-    al *= nd.binary_dilation(mayor(al > 0.45 if 'ceja' in n else nd.binary_dilation(al > 0.3, iterations=2)), iterations=1)
+    al *= nd.binary_dilation(mayor(al > 0.45 if 'ceja' in n or 'rizos' in n else nd.binary_dilation(al > 0.3, iterations=2)), iterations=1)
     if quita is not None: al *= quita(al.shape)
     guarda(n, np.clip(LUM[y0:y1, x0:x1] / base * 0.5, 0, 1) * 255, al)
 
@@ -60,7 +60,7 @@ def rasgo(n, x0, y0, x1, y1, ojos=False, boca=False):
     f, al = F[y0:y1, x0:x1], A[y0:y1, x0:x1]
     h, w = al.shape
     loc = np.median(f[al > 0.95], axis=0)
-    r = np.clip(f / loc, 0, 1); r[r > 0.93] = 1
+    r = np.clip(f / loc, 0, 1); r[r.min(axis=2) > (0.88 if ojos else 0.93)] = 1
     peso = suave(nd.binary_erosion(np.pad(al > 0.9, 1), iterations=5)[1:-1, 1:-1], 1.5)
     if ojos:  # fuera las cejas del parche: van aparte
         osc = (LUM[y0:y1, x0:x1] < 105) & (al > 0.5); l, k = nd.label(osc)

@@ -7,15 +7,9 @@
 // Medidas: el origen es la barbilla; la cara mide unos 190 de ancho y los pies
 // quedan en y = SUELO.
 
+import { PELOS, PIELES, type Personaje } from './tipos';
+
 type XY = [number, number];
-export type Pelo = 'largo' | 'melena' | 'rizos' | 'tupe';
-export type Arriba = 'camiseta' | 'jersey' | 'camisa' | 'sudadera';
-export type Abajo = 'vaquero' | 'corto' | 'falda';
-export type Aspecto = {
-  piel: number; pelo: Pelo; colorPelo: number; iris: string; arriba: Arriba; color: string; color2: string;
-  abajo: Abajo; colorAbajo: string; zapatos: string; ancho?: number; alto?: number; cejas?: 1 | 2;
-  barba?: boolean; pecas?: boolean; gafas?: string | null; pendientes?: string | null;
-};
 /** Ángulos en grados: 0 es el brazo o la pierna colgando y crece hacia fuera. */
 export type Pose = {
   g: number; v: number; inclina: number; ojos: 1 | 2 | 3; mirarX: number; mirarY: number; cejas: number;
@@ -28,10 +22,6 @@ export type Pose = {
 export type Mano = 'mano' | 'palma' | 'puno';
 export const QUIETO: Pose = { g: 0, v: 0, inclina: 0, ojos: 1, mirarX: 0, mirarY: 0, cejas: 0, boca: 1, respira: 0, vaiven: 0, cadera: 0, salto: 0, torso: 0, bi: [13, -3], bd: [13, -3], mi: 'mano', md: 'mano', giroMano: 0, pi: 0, pd: 0 };
 export const SUELO = 985;
-
-// base, sombra, labios
-export const PIELES = [['#F6D7C3', '#DFB49B'], ['#EBC2A4', '#CF9E7D'], ['#D9A47E', '#B8815B'], ['#C58B63', '#A16944'], ['#A66E4B', '#825033'], ['#845338', '#633B25'], ['#613C2A', '#45281B']];
-export const PELOS = [['#2E2524', '#1B1514', '#5E4F4D'], ['#5C4033', '#3D2920', '#8C6958'], ['#8E5B3E', '#633D28', '#BC8463'], ['#C98A4B', '#99622E', '#EBB478'], ['#E3C17B', '#B59352', '#F7E2AC'], ['#B8B8BC', '#8A8A90', '#E3E3E7'], ['#3B5B7A', '#243A52', '#6B8FB3'], ['#9C423A', '#6E2A24', '#CC7068']];
 
 const NOMBRES = ['cabeza', 'ojos1_m', 'ojos1_b', 'ojos1_p', 'ojos2_m', 'ojos2_b', 'ojos2_p', 'ojos3_m', 'nariz_m', 'boca1_m', 'boca2_m', 'boca2_p', 'boca3_m', 'boca3_p', 'boca4_m', 'boca4_p', 'boca5_m', 'ceja1', 'ceja2', 'largo_d', 'largo_t', 'melena_d', 'melena_t', 'rizos_d', 'rizos_t', 'tupe_d', 'tupe_t', 'mano', 'palma', 'puno', 'zapato'];
 type Img = HTMLImageElement | HTMLCanvasElement;
@@ -68,6 +58,7 @@ function tenir(n: string, tonos: [number, string][]) {
   }
   for (let i = 0; i < d.data.length; i += 4) { const v = d.data[i] * 3; d.data[i] = L[v]; d.data[i + 1] = L[v + 1]; d.data[i + 2] = L[v + 2]; }
   x.putImageData(d, 0, 0);
+  c.dataset.k = k;
   hechas.set(k, c);
   return c;
 }
@@ -83,10 +74,27 @@ function curva(p: readonly XY[], n = 8): XY[] {
 const esp = (l: readonly XY[]): XY[] => l.map(([a, b]) => [-a, b]);
 
 let taller: HTMLCanvasElement | null = null;
+let globo: HTMLCanvasElement | null = null;
+
+/** La cabeza con otra mandíbula: se ensancha o se afina fila a fila por debajo de las orejas. */
+function cabezaDe(forma: Personaje['forma'], im: HTMLCanvasElement) {
+  if (forma === 'ovalada') return im;
+  const k = `cabeza-${forma}-${im.dataset.k}`, ya = hechas.get(k);
+  if (ya) return ya;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const y = c.getContext('2d')!;
+  for (let f = 0; f < im.height; f++) {
+    const e = forma === 'redonda' ? 1 + 0.15 * sua(170, 272, f) : forma === 'cuadrada' ? 1 + 0.23 * sua(170, 266, f) - 0.03 * sua(268, 292, f) : 1 - 0.11 * sua(180, 250, f), w = im.width * e;
+    y.drawImage(im, 0, f, im.width, 1, (im.width - w) / 2, f, w, 1.4);
+  }
+  hechas.set(k, c);
+  return c;
+}
 
 /** Dibuja al personaje con la barbilla en el origen del contexto (ya colocado y escalado). */
-export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pose) {
-  const [piel, sP] = PIELES[p.piel], [pb, pd, pl] = PELOS[p.colorPelo], K = p.ancho ?? 1, H = p.alto ?? 1;
+export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: Pose, soloCabeza = false) {
+  const [piel, sP] = PIELES[p.piel], [pb, pd, pl] = PELOS[p.colorPelo], K = 0.9 + p.ancho * 0.4, H = 0.9 + p.alto * 0.2;
+  const liso = p.pelo === 'rapado' || p.pelo === 'calvo';
   const tP = mz(sP, '#22110F', 0.78), T = (c: string) => mz(mz(c, '#1C1218', 0.8), TINTA, 0.4), sombra = (c: string) => mz(c, '#2A1B3A', 0.2);
   const tonoPiel: [number, string][] = [[0.13, tP], [0.4, sP], [0.5, piel], [0.62, mz(piel, '#FFE9D2', 0.4)]];
   const tonoPelo: [number, string][] = [[0.12, mz(pd, '#0E0809', 0.62)], [0.4, pd], [0.5, pb], [0.56, pl]];
@@ -145,8 +153,7 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pos
     if (tapa) { const n = t.E.length - 1, a = t.I[n], b = t.D[n], e = t.E[n], o = t.E[n - 1], d = hypot(e[0] - o[0], e[1] - o[1]) || 1; camino(curva([a, [(a[0] + b[0]) / 2 + ((e[0] - o[0]) / d) * 4, (a[1] + b[1]) / 2 + ((e[1] - o[1]) / d) * 4], b], 6), false); x.stroke(); }
   };
 
-  const suelo = SUELO, dy = q.salto, largo = 1 + (H - 1);
-  const Y = (y: number) => 45 + (y - 45) * largo;
+  const suelo = SUELO, dy = q.salto, largo = 1, Y = (y: number) => y;
   const hombroX = 95 * K, cad = q.cadera;
 
   const brazo = (s: number, a: [number, number], mano: Mano) => {
@@ -167,6 +174,7 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pos
     const c = p.color, fin = larga ? 0.96 : p.arriba === 'camisa' ? 0.55 : 0.42, wt = (u: number) => (larga ? 78 - 26 * sua(0.1, 0.9, u) + 4 * sua(0.55, 0.85, u) : 78 - 4 * u) * gordo;
     pintaTubo(tubo(E, wt, 0, fin), c, sombra(c), T(c), true, true);
     const t = tubo(E, wt, 0, fin), n = t.I.length - 1, linea = al(T(c), 0.75);
+    if (p.estampado === 'rayas' && p.arriba !== 'camisa') for (const u of larga ? [0.1, 0.24, 0.38, 0.52, 0.66, 0.8] : [0.1, 0.24]) { const z = tubo(E, (v) => wt(v) - 5, u, u + 0.055); mancha([...z.I, ...z.D.reverse()], p.color2, 0.92); }
     if (larga || p.arriba === 'camisa') { const u0 = larga ? 0.86 : 0.45; pintaTubo(tubo(E, (u) => wt(u) + (larga ? -2 : 9), u0, fin), larga ? mz(c, '#2A1B3A', 0.08) : c, sombra(c), T(c)); { const z = tubo(E, wt, u0, u0 + 0.04); camino([z.I[0], z.D[0]], false); x.lineWidth = 3.2; x.strokeStyle = T(c); x.stroke(); } }
     else { const m = (i: number): XY[] => [t.I[i], t.E[i], t.D[i]].map((a, j) => [a[0] + (t.E[i][0] - a[0]) * (j === 1 ? 0 : 0.18), a[1] + (t.E[i][1] - a[1]) * (j === 1 ? 0 : 0.18)]); raya(m(n - 2), 1.8, linea); }
     if (larga) { const j = Math.round(n * 0.5), d = s < 0 ? t.D : t.I; const e = (i: number, k2: number): XY => [d[i][0] + (t.E[i][0] - d[i][0]) * k2, d[i][1] + (t.E[i][1] - d[i][1]) * k2]; raya([e(j - 1, 0.05), e(j + 1, 0.55), e(j, 1.1)], 2.4, linea); raya([e(j + 3, 0.05), e(j + 3, 0.6)], 2.2, linea); }
@@ -190,19 +198,22 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pos
   };
 
   x.save();
-  x.translate(0, dy);
+  x.translate(0, SUELO); x.scale(H, H); x.translate(0, dy - SUELO);
 
   // ───────── Cabeza (se prepara el movimiento para el pelo de detrás) ─────────
   const alCuello = () => { x.translate(cad * 0.35 + q.torso * 0.6, q.respira * -3); x.translate(0, 20); x.rotate((q.inclina * PI) / 180); x.translate(0, -20); };
-  const pelos = { largo: [0, -100, 1.24, 1.26, 0, -84, 1.26, 1.22], melena: [0, -130, 1.2, 1.2, 0, -118, 1.2, 1.2], rizos: [0, -142, 1.18, 1.18, 0, -150, 1.2, 1.2], tupe: [0, -211, 1.12, 1.04, 0, -190, 0.86, 0.84] }[p.pelo];
+  const pelos = { largo: [0, -100, 1.24, 1.26, 0, -84, 1.26, 1.22], rapado: [0, 0, 1, 1, 0, 0, 1, 1], calvo: [0, 0, 1, 1, 0, 0, 1, 1], melena: [0, -130, 1.2, 1.2, 0, -118, 1.2, 1.2], rizos: [0, -142, 1.18, 1.18, 0, -150, 1.2, 1.2], tupe: [0, -211, 1.12, 1.04, 0, -190, 0.86, 0.84] }[p.pelo];
   const mata = (n: string, cx: number, cy: number, sx: number, sy: number, prof: number) => {
-    const im = tenir(n, tonoPelo); x.save(); x.translate(cx + q.g * prof, cy - q.v * prof * 0.5 - (im.height * sy) / 2);
+    if (liso) return;
+    const im = tenir(n, tonoPelo); x.save();
+    if (p.gorro) { x.beginPath(); x.rect(-300, -218, 600, 700); x.clip(); } x.translate(cx + q.g * prof, cy - q.v * prof * 0.5 - (im.height * sy) / 2);
     x.transform(1, 0, p.pelo === 'largo' ? q.vaiven * 0.05 : p.pelo === 'melena' ? q.vaiven * 0.03 : 0, 1, 0, 0);
     x.drawImage(im, (-im.width * sx) / 2, 0, im.width * sx, im.height * sy); x.restore();
   };
   x.save(); alCuello(); mata(p.pelo + '_t', pelos[4], pelos[5], pelos[6], pelos[7], -9); x.restore();
 
   // ───────── Cuerpo ─────────
+  if (!soloCabeza) {
   if (p.abajo === 'falda') { pierna(-1, q.pi); pierna(1, q.pd); }
   const c = p.color, tc = T(c), cb = p.colorAbajo;
   // cadera
@@ -228,6 +239,9 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pos
   const cN = p.arriba === 'camisa' ? p.color2 : c;
   tela([...cuerpo], cN, () => {
     mancha([[84 * K, 40], [74 * K, 200], [80 * K, Y(420)], [170 * K, Y(420)], [170 * K, 40]], sombra(cN), 0.75);
+    if (p.estampado === 'rayas' && p.arriba !== 'camisa') for (let b = 118; b < 380; b += 44) { x.lineWidth = 17; x.strokeStyle = al(p.color2, 0.92); camino(curva([[-170 * K, b - 8], [tx * 0.4 + cad * 0.5, b + 8], [170 * K, b - 8]], 8), false); x.stroke(); }
+    if (p.estampado === 'corazon' && p.arriba !== 'camisa') { const cx = tx * 0.4 + cad * 0.4, cy = 176, C = curva([[0, 40], [-34, 8], [-38, -18], [-20, -32], [0, -16], [20, -32], [38, -18], [34, 8], [0, 40]], 7).map(([a, b]) => [cx + a, cy + b] as XY); mancha(C, p.color2); x.lineWidth = 3; x.strokeStyle = T(p.color2); x.stroke(); }
+    if (p.estampado !== 'liso') mancha([[84 * K, 40], [74 * K, 200], [80 * K, Y(420)], [170 * K, Y(420)], [170 * K, 40]], '#2A1B3A', 0.16);
     const ln = al(T(cN), 0.6);
     raya([[-54 * K + cad, Y(300)], [-20 * K + cad, Y(336)], [30 * K + cad, Y(352)]], 2.6, ln); raya([[-62 * K + cad, Y(334)], [-34 * K + cad, Y(352)], [0, Y(358)]], 2, ln);
     if (p.arriba === 'camiseta') { raya([[-108 * K + cad, Y(376)], [cad, Y(388)], [104 * K + cad, Y(376)]], 1.9, ln); }
@@ -259,34 +273,53 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pos
     tela([[s * 36, 22], [s * 48, 30], [s * 90, 72], [s * 82, 104], [s * 58, 88], [s * 47, 106], [s * 40, 70]], c, () => mancha([[s * 40, 70], [s * 90, 80], [s * 80, 120], [s * 40, 120]], sombra(c), 0.6), 3.8);
   }
 
+  }
+
   // ───────── Cabeza ─────────
   x.save(); alCuello();
   if (!taller) { taller = document.createElement('canvas'); taller.width = 620; taller.height = 720; }
   const E2 = 2, fx = x; { // la cara se monta aparte para poder oscurecer sobre la piel
-    const k = taller.getContext('2d')!; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 620, 720); x = k; x.setTransform(E2, 0, 0, E2, 310, 650); x.lineJoin = x.lineCap = 'round';
-    const im = tenir('cabeza', tonoPiel); x.drawImage(im, -im.width / 2, -289, im.width, im.height);
+    const k = taller.getContext('2d')!; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, 620, 720); x = k; x.fillStyle = tP; x.fillRect(0, 0, 620, 720); x.setTransform(E2, 0, 0, E2, 310, 650); x.lineJoin = x.lineCap = 'round';
+    const im = cabezaDe(p.forma, tenir('cabeza', tonoPiel)); x.drawImage(im, -im.width / 2, -289, im.width, im.height);
     x.globalCompositeOperation = 'source-atop';
     const G = q.g * 15, V = -q.v * 8, est = 1 - 0.05 * abs(q.g);
     const soplo = (cx: number, cy: number, r: number, c1: string, a: number) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, al(c1, a)); g.addColorStop(0.5, al(c1, a * 0.55)); g.addColorStop(1, al(c1, 0)); x.fillStyle = g; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); };
     // sombra del pelo en la frente y mejillas
-    const fr = x.createLinearGradient(0, -250, 0, p.pelo === 'tupe' ? -196 : -176); fr.addColorStop(0, al(sP, 0.95)); fr.addColorStop(0.7, al(sP, 0.7)); fr.addColorStop(1, al(sP, 0)); x.fillStyle = fr; x.fillRect(-130, -300, 260, 150);
+    if (p.pelo === 'rapado' || (p.gorro && !liso)) {
+      const l = curva([[-98, -130], [-93, -138], [-86, -186], [-66, -214], [0, -224], [66, -214], [86, -186], [93, -138], [98, -130]], 7);
+      mancha([...l, [99, -330], [-99, -330]], mz(pb, piel, 0.18), 0.9);
+      for (let i = 0; i < 170; i++) { const a = (azar(i) - 0.5) * 200, b = -290 + azar(i + 200) * 150; if (abs(a) > 96 || (abs(a) < 80 && b > -222)) continue; x.beginPath(); x.moveTo(a, b); x.lineTo(a * 1.02, b + 4); x.lineWidth = 1.5; x.strokeStyle = al(pd, 0.55); x.stroke(); }
+      x.lineWidth = 2; x.strokeStyle = al(pd, 0.7); camino(l, false); x.stroke();
+    }
+    const fr = x.createLinearGradient(0, -250, 0, p.pelo === 'tupe' ? -196 : -176); fr.addColorStop(0, al(sP, 0.95)); fr.addColorStop(0.7, al(sP, 0.7)); fr.addColorStop(1, al(sP, 0)); x.fillStyle = fr; if (!liso || p.gorro) x.fillRect(-130, -300, 260, 150);
     for (const s of [-1, 1]) soplo(s * 62 * est + G, -88 + V, 36, p.piel > 3 ? '#B8412E' : '#EE6A5C', p.piel > 3 ? 0.3 : 0.32);
     if (p.pecas) for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; x.beginPath(); x.arc(s * (28 + azar(i) * 48) + G, -100 + azar(i + 40) * 24 + V, 1.1 + azar(i + 9), 0, 7); x.fillStyle = al(mz(sP, '#7A2F14', 0.5), 0.7); x.fill(); }
-    if (p.barba) {
-      const l = curva([[-97, -140], [-86, -112], [-78, -70], [-52, -66], [-30, -72], [0, -76], [30, -72], [52, -66], [78, -70], [86, -112], [97, -140], [89, -72], [60, 20], [-60, 20], [-89, -72], [-97, -140]], 6).map(([a, b]) => [a + (b < 0 ? G * (1 - min(1, abs(a) / 100)) : 0), b + V * (1 - min(1, abs(a) / 100))] as XY);
-      mancha(l, mz(pb, '#120C0C', 0.1)); x.save(); camino(l); x.clip(); for (let i = 0; i < 90; i++) { const a = (azar(i) - 0.5) * 190, b = -100 + azar(i + 70) * 100; raya([[a, b], [a * 0.98, b + 9], [a * 0.94, b + 18]], 2, i % 3 ? al(pd, 0.9) : al(pl, 0.6)); } x.restore();
-      camino(curva([[-46, -53], [-30, -58], [0, -61], [30, -58], [46, -53], [38, -36], [20, -26], [0, -24], [-20, -26], [-38, -36], [-46, -53]], 6).map(([a, b]) => [a + G, b + V])); x.fillStyle = piel; x.fill();
+    if (p.barba !== 'no') {
+      const l = curva([[-90, -136], [-85, -112], [-78, -70], [-52, -66], [-30, -72], [0, -76], [30, -72], [52, -66], [78, -70], [85, -112], [90, -136], [89, -72], [60, 20], [-60, 20], [-89, -72], [-90, -136]], 6).map(([a, b]) => [(a * (b > -66 && p.forma !== 'fina' ? 1.16 : 1)) + (b < 0 ? G * (1 - min(1, abs(a) / 100)) : 0), b + V * (1 - min(1, abs(a) / 100))] as XY);
+      const cara = (z: XY[]) => z.map(([a, b]) => [a + G, b + V] as XY), tb = p.colorPelo > 5 ? pd : mz(pb, '#120C0C', 0.1);
+      const zona = p.barba === 'perilla' ? cara(curva([[-44, -62], [-24, -74], [0, -72], [24, -74], [44, -62], [46, -34], [34, 20], [-34, 20], [-46, -34], [-44, -62]], 6)) : p.barba === 'bigote' ? cara(curva([[-46, -50], [-34, -66], [-8, -75], [0, -71], [8, -75], [34, -66], [46, -50], [24, -56], [0, -60], [-24, -56], [-46, -50]], 6)) : l;
+      const dias = p.barba === 'dias';
+      mancha(zona, tb, dias ? 0.24 : 1); x.save(); camino(zona); x.clip();
+      for (let i = 0; i < (dias ? 260 : 90); i++) { const a = (azar(i) - 0.5) * 210, b = -104 + azar(i + 70) * 104; if (dias) { x.beginPath(); x.moveTo(a, b); x.lineTo(a, b + 3); x.lineWidth = 1.3; x.strokeStyle = al(pd, 0.5); x.stroke(); } else raya([[a, b], [a * 0.98, b + 9], [a * 0.94, b + 18]], 2, i % 3 ? al(pd, 0.9) : al(pl, 0.6)); }
+      x.restore();
+      if (!dias && p.barba !== 'bigote') { camino(cara(curva([[-46, -53], [-30, -58], [0, -61], [30, -58], [46, -53], [38, -36], [20, -26], [0, -24], [-20, -26], [-38, -36], [-46, -53]], 6))); x.fillStyle = piel; x.fill(); }
+    }
+    if (p.arrugas) {
+      const c1 = al(mz(sP, '#4A2014', 0.45), 0.75), en = (l: XY[]) => l.map(([a, b]) => [a + G, b + V] as XY);
+      for (const s of [-1, 1]) { raya(en([[s * 27, -88], [s * 44, -74], [s * 50, -54]]), 2.6, c1); raya(en([[s * 30, -113], [s * 52, -105], [s * 74, -114]]), 2.2, c1); for (const d of [0, 1, 2]) raya(en([[s * 90, -138 + d * 7], [s * 96, -140 + d * 10], [s * 100, -140 + d * 13]]), 2, c1); }
+      for (const b of [-206, -217]) raya(en([[-34, b + 3], [0, b], [34, b + 3]]), 2, c1);
     }
     // rasgos
     const capa = (n: string, cx: number, cy: number, sx: number, sy: number) => { const i = piezas[n]; x.globalCompositeOperation = 'multiply'; x.save(); x.beginPath(); x.rect(-130, -300, 260, 320); x.clip(); x.drawImage(i, cx - (i.width * sx) / 2, cy - (i.height * sy) / 2, i.width * sx, i.height * sy); x.restore(); x.globalCompositeOperation = 'source-atop'; };
     const encima = (n: string, cx: number, cy: number, sx: number, sy: number) => { if (piezas[n]) pon(piezas[n], cx, cy, sx, sy); };
-    capa('nariz_m', q.g * 21, -86 + V * 1.3, 1.12, 1.1);
+    const nz = { pequena: [0.92, 0.95], media: [1.12, 1.1], ancha: [1.45, 1.22] }[p.nariz]; capa('nariz_m', q.g * 21, -86 + V * 1.3, nz[0], nz[1]);
     const nb = `boca${q.boca}`; capa(nb + '_m', G * 1.05, -43 + V, 1.02 * est, 1); encima(nb + '_p', G * 1.05, -43 + V, 1.02 * est, 1);
-    const no = `ojos${q.ojos}`, ox = G, oy = -140 + V, sx = 0.78 * est, sy = 0.82;
+    const no = `ojos${q.ojos}`, ox = G, oy = -140 + V, sx = (p.ojos === 'medios' ? 0.7 : 0.78) * est, sy = p.ojos === 'grandes' ? 0.82 : p.ojos === 'medios' ? 0.68 : 0.58;
     capa(no + '_m', ox, oy, sx, sy);
     if (q.ojos < 3) {
       encima(no + '_b', ox, oy, sx, sy);
-      const t = document.createElement('canvas'); t.width = 234 * 2; t.height = 108 * 2; const y = t.getContext('2d')!; y.scale(2, 2);
+      if (!globo) { globo = document.createElement('canvas'); globo.width = 468; globo.height = 216; }
+      const t = globo, y = t.getContext('2d')!; y.globalCompositeOperation = 'source-over'; y.setTransform(2, 0, 0, 2, 0, 0); y.clearRect(0, 0, 234, 108);
       for (const cx0 of [58, 177]) {
         const ix = cx0 + q.mirarX * 9, iy = 68 + q.mirarY * 5, R = 20.5;
         const sm = y.createLinearGradient(0, 46, 0, 64); sm.addColorStop(0, 'rgba(120,100,110,.55)'); sm.addColorStop(1, 'rgba(120,100,110,0)'); y.fillStyle = sm; y.fillRect(cx0 - 50, 40, 100, 30);
@@ -298,19 +331,26 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Aspecto, q: Pos
       y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'destination-in'; y.drawImage(piezas[no + '_b'], 0, 0, t.width, t.height);
       x.drawImage(t, ox - 117 * sx, oy - 54 * sy, 234 * sx, 108 * sy); encima(no + '_p', ox, oy, sx, sy);
     }
-    const ce = tenir(`ceja${p.cejas ?? 1}`, [[0.2, mz(pd, '#120A0A', 0.45)], [0.5, p.colorPelo === 5 ? '#77747A' : mz(pb, '#2A1712', 0.45)]]);
-    for (const s of [-1, 1]) { x.save(); x.translate(s * 55 * est + G, -183 + V - q.cejas * 9); x.scale(s, 1); x.rotate(-q.cejas * 0.06); pon(ce, 0, 0, 0.74, 0.74); x.restore(); }
+    const ce = tenir(p.cejas === 'rectas' ? 'ceja2' : 'ceja1', [[0.2, mz(pd, '#120A0A', 0.45)], [0.5, p.colorPelo === 6 || p.colorPelo === 7 ? '#77747A' : mz(pb, '#2A1712', 0.45)]]);
+    for (const s of [-1, 1]) { x.save(); x.translate(s * 55 * est + G, -183 + V - q.cejas * 9); x.scale(s, 1); x.rotate(-q.cejas * 0.06); pon(ce, 0, 0, 0.74, p.cejas === 'gruesas' ? 1.15 : p.cejas === 'rectas' ? 0.7 : 0.8); x.restore(); }
     x.globalCompositeOperation = 'destination-in'; x.drawImage(im, -im.width / 2, -289, im.width, im.height);
     x.globalCompositeOperation = 'source-over';
-    if (p.gafas) {
-      const ln = (s: number) => Array.from({ length: 41 }, (_, i) => { const f = (2 * PI * i) / 40, a = cos(f), b = sin(f), e = (z: number, k: number) => Math.sign(z) * abs(z) ** k; return [(s * 51 + 37 * e(a, 0.8)) * est + G * 1.1, -134 + 28 * e(b, 0.8) + V] as XY; });
-      for (const s of [-1, 1]) { camino(ln(s)); x.fillStyle = 'rgba(255,255,255,.12)'; x.fill(); x.lineWidth = 8; x.strokeStyle = mz(p.gafas, '#1A0E0E', 0.75); x.stroke(); x.lineWidth = 4.6; x.strokeStyle = p.gafas; x.stroke(); }
-      for (const [w, c1] of [[7.5, mz(p.gafas, '#1A0E0E', 0.75)], [4.2, p.gafas]] as const) { x.lineWidth = w; x.strokeStyle = c1; camino(curva([[-14, -141], [0, -147], [14, -141]], 6).map(([a, b]) => [a + G * 1.1, b + V]), false); x.stroke(); for (const s of [-1, 1]) { camino([[s * 88 * est + G * 1.1, -141 + V], [s * 98, -140]], false); x.stroke(); } }
+    if (p.gafas !== 'no') {
+      const mo = p.montura, cu = p.gafas === 'redondas' ? 1 : 0.55;
+      const ln = (s: number) => Array.from({ length: 41 }, (_, i) => { const f = (2 * PI * i) / 40, a = cos(f), b = sin(f), e = (z: number, k: number) => Math.sign(z) * abs(z) ** k; return [(s * 51 + (p.gafas === 'redondas' ? 35 : 37) * e(a, cu)) * est + G * 1.1, -134 + (p.gafas === 'redondas' ? 33 : 27) * e(b, cu) + V] as XY; });
+      for (const s of [-1, 1]) { camino(ln(s)); x.fillStyle = p.gafas === 'sol' ? 'rgba(32,24,34,.82)' : 'rgba(255,255,255,.12)'; x.fill(); if (p.gafas === 'sol') { x.save(); x.clip(); mancha([[s * 51 + G - 26, -100], [s * 51 + G - 2, -170], [s * 51 + G + 10, -170], [s * 51 + G - 14, -100]], '#FFFFFF', 0.16); x.restore(); camino(ln(s)); } x.lineWidth = 8; x.strokeStyle = mz(mo, '#1A0E0E', 0.75); x.stroke(); x.lineWidth = 4.6; x.strokeStyle = mo; x.stroke(); }
+      for (const [w, c1] of [[7.5, mz(mo, '#1A0E0E', 0.75)], [4.2, mo]] as const) { x.lineWidth = w; x.strokeStyle = c1; camino(curva([[-14, -141], [0, -147], [14, -141]], 6).map(([a, b]) => [a + G * 1.1, b + V]), false); x.stroke(); for (const s of [-1, 1]) { camino([[s * 88 * est + G * 1.1, -141 + V], [s * 98, -140]], false); x.stroke(); } }
     }
     x = fx;
   }
   x.drawImage(taller, -155, -325, 310, 360);
   mata(p.pelo + '_d', pelos[0], pelos[1], pelos[2], pelos[3], 4);
+  if (p.gorro) {
+    const co = p.gorro, a = p.pelo === 'rizos' ? 1.24 : liso ? 0.93 : p.pelo === 'tupe' ? 1.02 : 1.12, d = q.g * 5, w = 118 * a, U = (l: XY[]) => l.map(([m, n]) => [m * a + d, n] as XY);
+    x.beginPath(); x.arc(d - q.vaiven * 6, -352, 27, 0, 7); x.fillStyle = p.color2; x.fill(); x.lineWidth = 4.4; x.strokeStyle = T(p.color2); x.stroke();
+    tela(U(curva([[-114, -205], [-112, -268], [-72, -320], [0, -338], [72, -320], [112, -268], [114, -205]], 8)), co, () => { mancha(U([[50, -345], [70, -200], [130, -200], [130, -345]]), sombra(co), 0.7); for (const m of [-0.62, -0.22, 0.22, 0.62]) raya([[d + m * 60, -330], [d + m * w * 0.95, -280], [d + m * w * 1.02, -212]], 2.4, al(T(co), 0.5)); });
+    tela(U(curva([[-119, -196], [-118, -236], [-60, -246], [0, -249], [60, -246], [118, -236], [119, -196], [60, -207], [0, -211], [-60, -207], [-119, -196]], 6)), mz(co, '#FFFFFF', 0.1), () => { for (let m = -5; m <= 5; m++) raya([[d + m * 21 * a, -252], [d + m * 21.4 * a, -196]], 2.4, al(T(co), 0.5)); });
+  }
   if (p.pendientes) for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 104 - q.g * 3, -76, 7, 0, 7); x.fillStyle = p.pendientes; x.fill(); x.lineWidth = 2.6; x.strokeStyle = mz(p.pendientes, '#1A0E0E', 0.7); x.stroke(); }
   x.restore();
   x.restore();
