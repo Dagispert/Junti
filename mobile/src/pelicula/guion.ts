@@ -251,6 +251,8 @@ export type DatosPelicula = {
   };
   lovedId?: string;
   ongoing: boolean;
+  /** Los personajes salen por encima (ver reparto.ts): sobran las caras con la inicial. */
+  reparto?: boolean;
 };
 
 export type Tramo = [number, number];

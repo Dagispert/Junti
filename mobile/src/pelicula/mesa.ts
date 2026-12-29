@@ -43,6 +43,8 @@ export type Mesa = {
   pintar: (t: number) => void;
   /** Dónde sale (en pantalla) la etiqueta del primer día, y a qué escala. */
   etiqueta: () => { x: number; y: number; z: number };
+  /** El grupo de cada carta (los personajes se colocan sobre ellas y se mueven con la mesa). */
+  carta: (i: number) => SVGGElement | undefined;
 };
 
 export function montarMesa(o: {
@@ -851,7 +853,7 @@ export function montarMesa(o: {
         mover(bandera, { ox: px, oy: y0 + hB / 2, sx: Math.max(0.001, kb) });
         caras.forEach((c, k) => {
           const kc = S(u, enSemi(pz0 + 2.0) - pz0 + k * semi * 2, 0.4, ease.back);
-          mover(c.c, { ox: c.cx, oy: c.cy, s: kc });
+          mover(c.c, { ox: c.cx, oy: c.cy, s: d.reparto ? 0 : kc });
         });
         if (nadie) opacidad(nadie, S(u, 2.0, 0.4));
       });
@@ -1316,7 +1318,8 @@ export function montarMesa(o: {
           });
       });
     }
-    y0 += altoTarjeta + 22;
+    // (con otro nombre: las animaciones de arriba siguen usando «y0»)
+    const yN = y0 + altoTarjeta + 22;
     // las notas de los comentarios
     const cs = p.comments.slice(0, 2);
     const NW = cs.length > 1 ? 262 : 380;
@@ -1352,9 +1355,9 @@ export function montarMesa(o: {
           anchor: 'start',
         }),
       );
-      return { g: ng, x: nx, y: y0, r: cs.length > 1 ? (j ? 3 : -3) : -2, h: hN };
+      return { g: ng, x: nx, y: yN, r: cs.length > 1 ? (j ? 3 : -3) : -2, h: hN };
     });
-    const alto = y0 + (notas.length ? Math.max(...notas.map((n) => n.h)) + 10 : 0);
+    const alto = yN + (notas.length ? Math.max(...notas.map((n) => n.h)) + 10 : 0);
     // la cinta que la sujeta
     const cinta = foto
       ? [-1, 1].map((sx) =>
@@ -1604,7 +1607,8 @@ export function montarMesa(o: {
           r: lerp(n.r + 14, n.r, k),
           s: 0.7 + 0.3 * k,
         });
-        opacidad(n.g, Math.min(1, k * 2));
+        // (con personajes, los comentarios los dicen ellos)
+        opacidad(n.g, d.reparto ? 0 : Math.min(1, k * 2));
       });
       // lo propio de cada tipo
       c.anims.forEach((f) => f(u));
@@ -1616,6 +1620,7 @@ export function montarMesa(o: {
 
   return {
     pintar: (t: number) => paints.forEach((p) => p(t)),
+    carta: (i) => cartas[i]?.g,
     etiqueta: () => {
       if (!cartas.length) return { x: CX, y: centroSeguro, z: 1 };
       const c = camAt(da + 0.1);
