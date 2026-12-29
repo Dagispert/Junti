@@ -3,6 +3,7 @@
 // en contarlo (o lo que se tarda en leerlo, si no hay voz).
 
 import { moodOf } from '@/lib/film';
+import type { Personaje } from '@/personaje/tipos';
 
 /** Las 20 vistas posibles de la ventanilla (la narradora elige una). */
 export const ESCENARIOS = [
@@ -106,6 +107,8 @@ export type Persona = {
   lat?: number;
   lng?: number;
   tz?: string;
+  /** su personaje (o uno sencillo si aún no lo ha hecho) */
+  personaje?: Personaje;
 };
 
 /** Qué es cada pieza: cada cosa que se añade con el «+» tiene su animación. */

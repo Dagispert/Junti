@@ -1,5 +1,7 @@
 // Tipos de la app. Reflejan (simplificado) el esquema de supabase/migrations.
 
+import type { Personaje } from '@/personaje/tipos';
+
 export type User = {
   id: string;
   name: string;
@@ -14,6 +16,8 @@ export type User = {
   /** Foto de perfil: dirección temporal firmada y su ruta en el almacén. */
   avatarUri?: string;
   avatarPath?: string;
+  /** Su personaje en 3D (sus elecciones), si lo ha creado. */
+  personaje?: Personaje;
   /** Más contexto (todo opcional): apodo, cómo hablar de ella/él, cumpleaños… */
   about: About;
 };

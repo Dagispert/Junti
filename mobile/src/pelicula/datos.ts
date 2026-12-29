@@ -1,6 +1,7 @@
 // De los datos de la app (el resumen, la crónica de la narradora, las
 // personas) al guion de la película.
 
+import { provisional } from '@/personaje/tipos';
 import type { Group, Moment, Narration, Proposal, Question, Song, User } from '@/data/types';
 import { type buildStory, gapId, parseGap } from '@/lib/story';
 import { localHour } from '@/lib/geo';
@@ -337,7 +338,15 @@ export function datosPelicula(
   // Personas (quien compartió algo) y la mayor distancia entre ellas.
   const people = recap.authors.map((id) => {
     const u = user(id);
-    return { id, name: first(id), city: u.city, lat: u.lat, lng: u.lng, tz: u.tz };
+    return {
+      id,
+      name: first(id),
+      city: u.city,
+      lat: u.lat,
+      lng: u.lng,
+      tz: u.tz,
+      personaje: u.personaje ?? provisional(id),
+    };
   });
   let maxKm = 0;
   for (const a of people) for (const b of people) maxKm = Math.max(maxKm, km(a, b));
@@ -603,7 +612,15 @@ export function datosHistoria(
   for (const a of points) for (const b of points) maxKm = Math.max(maxKm, km(a, b));
   const people = opts.group.memberIds.map((id) => {
     const u = user(id);
-    return { id, name: first(id), city: u.city, lat: u.lat, lng: u.lng, tz: u.tz };
+    return {
+      id,
+      name: first(id),
+      city: u.city,
+      lat: u.lat,
+      lng: u.lng,
+      tz: u.tz,
+      personaje: u.personaje ?? provisional(id),
+    };
   });
   const loved = [...story.memories].sort(
     (a, b) => b.reactions.length + b.comments.length - (a.reactions.length + a.comments.length),
