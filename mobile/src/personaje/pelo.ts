@@ -115,12 +115,39 @@ export function pelo(c: Cabeza) {
     });
     goma([f[0], f[1]], 14);
   };
+  /** El pelo liso visto de lado: los mechones salen de la coronilla y caen. */
+  const lacio = () => {
+    const corto = h === 'melena', fleq = h !== 'largo', cor: XY = [-26, -311], on = corto ? 0 : 1, mece = ([a, y]: XY): XY => [a + vv * 5 * sua(-120, 90, y), y];
+    const atras = curva((corto ? [cor, [-74, -298], [-116, -254], [-137, -194], [-147, -130], [-152, -70], [-138, -14]] : [cor, [-74, -298], [-116, -254], [-136, -196], [-150, -138], [-138, -76], [-158, -18], [-142, 42], [-160, 90]]) as XY[], 8).map(mece);
+    const cara = curva((corto ? [cor, [22, -304], [52, -276], [62, -232], [48, -180], [36, -130], [34, -80], [36, -36], [28, 0]] : fleq ? [cor, [22, -304], [52, -276], [62, -232], [48, -180], [32, -132], [26, -78], [42, -20], [24, 36], [38, 84]] : [cor, [20, -309], [62, -288], [88, -250], [70, -214], [48, -176], [32, -132], [26, -78], [42, -20], [24, 36], [38, 84]]) as XY[], 8).map(mece);
+    const en = (l: XY[], t: number): XY => { const u = max(0, min(1, t)) * (l.length - 1), i = min(l.length - 2, Math.floor(u)); return [mezcla(l[i][0], l[i + 1][0], u - i), mezcla(l[i][1], l[i + 1][1], u - i)]; };
+    /** un punto del pelo: k de atrás (0) a la cara (1), t de la coronilla a la punta */
+    const H = (k: number, t: number): XY => { const a = en(atras, t), b = en(cara, t), o = on * 9 * sin(t * 17 + k * 4) * sua(0.35, 0.7, t); return [mezcla(a[0], b[0], k) + (k > 0 && k < 1 ? o : 0), mezcla(a[1], b[1], k) + 12 * sin(k * PI) * t]; };
+    // cada mechón baja en curva hasta su punta y vuelve a subir un poco
+    const puntas: XY[] = [], bez = (a: XY, b: XY, c1: XY) => { for (let i = 0; i < 7; i++) { const t = i / 7, u = 1 - t; puntas.push([u * u * a[0] + 2 * u * t * b[0] + t * t * c1[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c1[1]]); } };
+    const cortes = corto ? [0, 0.2, 0.52, 0.8, 1] : [0, 0.24, 0.42, 0.74, 1], sube = corto ? 7 : 26;
+    for (let i = 0; i < 4; i++) { const a = H(cortes[i], 1), z = H(cortes[i + 1], 1), w = z[0] - a[0], t: XY = [a[0] + w * (corto ? 0.8 : [0.2, 0.62, 0.3, 0.7][i]), a[1] + (corto ? 13 : 22 - i * 3)], a2: XY = i ? [a[0], a[1] - sube] : a, z2: XY = i < 3 ? [z[0], z[1] - sube] : z; bez(a2, [a2[0] + w * (corto ? 0.12 : 0.06), mezcla(a2[1], t[1], 0.72)], t); bez(t, [z2[0] - w * 0.16, mezcla(z2[1], t[1], 0.62)], z2); }
+    const hilo = (k: number, a: number, b: number, k2 = k) => Array.from({ length: 9 }, (_, i): XY => H(mezcla(k, k2, i / 8), mezcla(a, b, i / 8)));
+    tela([...atras, ...puntas, ...[...cara].reverse()], pb, () => {
+      // las puntas y la parte de atrás, más oscuras, en forma de mechones
+      for (const [k, w, a] of [[0, 0.1, 0.3], [0.17, 0.09, 0.58], [0.36, 0.1, 0.5], [0.55, 0.09, 0.62], [0.74, 0.1, 0.54], [0.93, 0.07, 0.46]]) mancha([...hilo(k, a, 1.1, k - w), ...hilo(k, a, 1.1, k + w).reverse()], pd, 0.75);
+      for (const [k, a, b] of [[0.12, 0.1, 0.62], [0.3, 0.04, 0.44], [0.46, 0.4, 0.95], [0.64, 0.05, 0.5], [0.84, 0.3, 0.92], [0.26, 0.62, 0.98]]) raya(hilo(k, a, b, k + 0.03), 3.2, al(tinta, 0.75));
+      for (const [k, a, b] of [[0.2, 0.24, 0.36], [0.27, 0.21, 0.4], [0.35, 0.24, 0.35], [0.5, 0.22, 0.37], [0.57, 0.25, 0.34], [0.73, 0.24, 0.35], [0.4, 0.58, 0.76], [0.68, 0.6, 0.76]]) raya(hilo(k, a, b), 9, al(pl, 0.6));
+      mancha([...cara.slice(Math.round(cara.length * 0.45)), ...cara.slice(Math.round(cara.length * 0.45)).map(([a, b]): XY => [a - 9, b]).reverse()], pd, 0.55);
+    });
+    if (fleq) tela([...curva([cor, [22, -309], [68, -288], [100, -246], [110, -206], [107, -184]], 8), ...curva([[107, -184], [98, -178], [90, -176]], 5), ...curva([[91, -186], [80, -176], [66, -170]], 5), ...curva([[68, -182], [58, -166], [40, -142], [38, -180], [30, -230], [4, -286], cor], 7)], pb, () => {
+      for (const l of [[[-10, -304], [48, -272], [78, -226], [84, -188]], [[-14, -300], [32, -262], [56, -218], [62, -182]], [[8, -306], [70, -276], [96, -236], [100, -196]]] as XY[][]) raya(l, 3, al(tinta, 0.7));
+      for (const l of [[[52, -258], [64, -242], [72, -222]], [[68, -262], [82, -244], [90, -224]], [[34, -250], [44, -234], [50, -216]]] as XY[][]) raya(l, 8, al(pl, 0.6));
+      mancha([[30, -176], [70, -190], [116, -200], [116, -150], [30, -130]], pd, 0.4);
+    });
+    else raya([[-10, -309], [30, -300], [66, -276], [82, -250]], 3, al(tinta, 0.6));
+  };
   const cresta = () => {
     if (tapado) return;
     if (vista === 'perfil') { const l: XY[] = [[74, -238]]; for (let i = 0; i <= 9; i++) { const f = (24 + i * 17) * rad, r = i % 1 === 0 ? 170 - i * 4 : 150; l.push([-14 + cos(f - 0.11) * (r - 34), -196 - sin(f - 0.11) * (r - 34) * 0.96], [-14 + cos(f) * r + 10, -196 - sin(f) * r * 0.96]); } l.push([-112, -168]); tela([...l, ...curva(PERFIL.slice(1, 6).map(([a, y]): XY => [a * 0.93 + 3, y * 0.95]), 6).reverse()], pb, () => { for (let i = 0; i < 9; i++) { const f = (30 + i * 16) * rad; raya([[-14 + cos(f) * 92, -196 - sin(f) * 94], [-14 + cos(f) * 126, -196 - sin(f) * 122]], 3, al(tinta, 0.7)); raya([[-14 + cos(f + 0.1) * 104, -196 - sin(f + 0.1) * 104], [-14 + cos(f + 0.1) * 128, -196 - sin(f + 0.1) * 126]], 6, al(pl, 0.5)); } }); return; }
     const d = S * 60, z: XY[] = vista === 'nuca' ? [[-26, -120], [-34, -200], [-38, -276]] : [[-24 + d, -226], [-38 + d * 0.9, -262], [-40 + d * 0.6, -300]];
     const t = vista === 'nuca' ? -d * 0.2 : d * 0.2, r = z.map(([a, y]): XY => [vista === 'nuca' ? -a : 2 * d * (y > -240 ? 1 : y > -280 ? 0.9 : 0.6) - a, y]).reverse();
-    tela([...z, [-42 + t, -330], [-24 + t, -322], [-16 + t + vv * 2, -366], [0 + t, -336], [14 + t + vv * 3, -374], [22 + t, -326], [40 + t, -340], ...r, ...(vista === 'nuca' ? [[0, -96] as XY] : [[d + 8, -212] as XY, [d - 6, -230] as XY])], pb, () => { mancha([[t + 14, -380], [d + 10, -200], [140, -200], [140, -380]], pd, 0.7); for (const a of [-20, 0, 18]) raya([[a * 0.8 + (vista === 'nuca' ? 0 : d), vista === 'nuca' ? -150 : -236], [a + t, -290], [a * 1.1 + t, -334]], 3, al(tinta, 0.7)); raya([[-26 + t, -262], [-26 + t, -306]], 7, al(pl, 0.6)); });
+    tela([...z, [-42 + t, -330], [-24 + t, -322], [-16 + t + vv * 2, -366], [0 + t, -336], [14 + t + vv * 3, -374], [22 + t, -326], [40 + t, -340], ...r, ...(vista === 'nuca' ? [[0, -96] as XY] : [[d + 8, -212] as XY, [d - 6, -230] as XY])], pb, () => { mancha([[t + 14, -380], [d + 10, vista === 'nuca' ? -80 : -200], [140, vista === 'nuca' ? -80 : -200], [140, -380]], pd, 0.7); for (const a of [-20, 0, 18]) raya([[a * 0.8 + (vista === 'nuca' ? 0 : d), vista === 'nuca' ? -150 : -236], [a + t, -290], [a * 1.1 + t, -334]], 3, al(tinta, 0.7)); raya([[-26 + t, -262], [-26 + t, -306]], 7, al(pl, 0.6)); });
   };
   const PANO = p.colorGorro, tela2 = (l: XY[], f: () => void) => tela(l, PANO, f);
   const cuerpoPano: XY[] = [[-66, 116], [-112, 76], [-98, 10], [-110, -80], [-118, -186], [-94, -266], [-48, -306], [0, -315], [48, -306], [94, -266], [118, -186], [110, -80], [98, 10], [112, 76], [66, 116], [0, 128], [-66, 116]];
@@ -171,10 +198,11 @@ export function pelo(c: Cabeza) {
       recorta();
       const bajo = tapado && h === 'rizos', cy = bajo ? -112 : f[3];
       if (vista === 'nuca') { if (h === 'flequillo') foto('largo_t', x, -66, 1.2, 1.22); else foto(pz + '_t', x, cy, f[4], f[5] * (bajo ? 0.85 : 1)); }
+      else if (h === 'melena' || h === 'largo' || h === 'flequillo') lacio();
       else {
-        const l: XY[] = curva(h === 'tupe' ? [[96, -232], [72, -224], [50, -200], [38, -166], [32, -120], [16, -122], [8, -156], [-14, -164], [-32, -150], [-38, -104], [-56, -62], [-90, -30]] : pz === 'melena' ? [[104, -190], [92, -184], [64, -180], [46, -166], [36, -130], [32, -70], [26, 0], [30, 90], [30, 220]] : pz === 'rizos' ? [[118, -220], [94, -210], [68, -204], [50, -176], [38, -130], [24, -80], [4, -30], [-12, 40], [-12, 100]] : [[116, -228], [92, -222], [70, -212], [50, -182], [38, -140], [28, -90], [20, -20], [16, 60], [24, 220]], 8);
+        const l: XY[] = curva(h === 'tupe' ? [[96, -232], [72, -224], [50, -200], [38, -166], [32, -120], [16, -122], [8, -156], [-14, -164], [-32, -150], [-38, -104], [-56, -62], [-90, -30]] : [[118, -214], [104, -200], [90, -208], [76, -194], [62, -198], [56, -178], [44, -172], [46, -152], [34, -140], [38, -120], [26, -106], [30, -86], [18, -70], [18, -50], [2, -36], [2, -14], [-14, 0], [-12, 60]], 8);
         aparte(x, (y) => {
-          foto(h === 'flequillo' ? 'largo_t' : pz + '_t', y, h === 'tupe' ? -196 : h === 'flequillo' ? -66 : cy, f[4] * (h === 'tupe' ? 1.02 : 0.92), f[5] * (bajo ? 0.85 : 1), h === 'tupe' ? -14 : -24);
+          foto(pz + '_t', y, h === 'tupe' ? -196 : cy, f[4] * (h === 'tupe' ? 1.02 : 0.92), f[5] * (bajo ? 0.85 : 1), h === 'tupe' ? -14 : -24);
           const t = lapiz(y); y.globalCompositeOperation = 'destination-out'; t.camino([...l, [l[l.length - 1][0], 400], [400, 400], [400, l[0][1]]]); y.fillStyle = '#000'; y.fill();
           y.globalCompositeOperation = 'source-atop'; t.camino(l, false); y.lineWidth = 26; y.strokeStyle = al(pd, 0.45); y.stroke(); y.lineWidth = 7; y.strokeStyle = tinta; y.stroke();
           y.globalCompositeOperation = 'source-over';

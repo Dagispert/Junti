@@ -26,7 +26,7 @@ function cabezaDe(forma: Personaje['forma'], im: HTMLCanvasElement) {
   return [hechas.get(kc)!, hechas.get(ko)!] as const;
 }
 
-const PERFIL: XY[] = [[60, -272], [84, -236], [90, -200], [92, -176], [84, -152], [90, -132], [104, -108], [113, -94], [108, -83], [94, -79], [96, -70], [100, -63], [94, -55], [98, -47], [94, -38], [86, -32], [90, -18], [80, -3], [58, 2], [24, -14], [-14, -42], [-34, -72], [-56, -76], [-86, -104], [-104, -160], [-102, -214], [-78, -262], [-34, -290], [18, -293], [60, -272]];
+const PERFIL: XY[] = [[62, -272], [86, -242], [96, -208], [96, -178], [90, -154], [91, -138], [98, -122], [108, -109], [110, -100], [104, -92], [95, -88], [92, -80], [96, -70], [97, -64], [92, -58], [95, -52], [94, -45], [87, -39], [87, -30], [86, -18], [76, -5], [58, 0], [30, -12], [2, -34], [-16, -58], [-34, -74], [-56, -80], [-86, -106], [-104, -160], [-102, -214], [-78, -262], [-34, -290], [18, -293], [62, -272]];
 const MANDIBULA: Record<Personaje['forma'], [number, number]> = { ovalada: [0, 0], redonda: [-2, 5], cuadrada: [6, 5], fina: [-2, -5], corazon: [2, -6], larga: [3, 7] };
 
 export function cabeza(x0: CanvasRenderingContext2D, p: Personaje, q: Pose, tonos: Omit<Cabeza, 'x' | 'p' | 'q' | 'vista' | 'th' | 'sinCara'> & { tono: [number, string][] }) {
@@ -146,14 +146,14 @@ export function cabeza(x0: CanvasRenderingContext2D, p: Personaje, q: Pose, tono
 
   const perfil = () => {
     const L = lapiz(x), { camino, raya, tela, mancha, pon } = L, [mx, my] = MANDIBULA[p.forma], V = -q.v * 8, [nx, ny] = { pequena: [-6, 0], media: [0, 0], ancha: [2, 2], chata: [-9, 2], larga: [9, 5] }[p.nariz], ab = q.boca === 3 || q.boca === 4 ? 1 : q.boca === 2 ? 0.35 : 0;
-    const l = curva(PERFIL.map(([a, b]): XY => (b > -116 && b < -80 && a > 90 ? [a + nx, b + ny * (b > -100 ? 1 : 0.4)] : b > -50 && a > -40 ? [a + mx * (a > 60 ? 0.6 : -1) , b + my * (b > -46 ? 1 : 0.4) * (a > 60 ? 0.7 : 1) + (a > 60 ? ab * 7 : ab * 3)] : [a, b])), 6);
+    const l = curva(PERFIL.map(([a, b]): XY => (b > -116 && b < -80 && a > 90 ? [a + nx, b + ny * (b > -112 ? 1 : 0.4)] : b > -50 && a > -40 ? [a + mx * (a > 60 ? 0.6 : -1) , b + my * (b > -46 ? 1 : 0.4) * (a > 60 ? 0.7 : 1) + (a > 60 ? ab * 7 : ab * 3)] : [a, b])), 6);
     // el cuello, por debajo de la nuca
-    mancha([[-60, -90], [-46, -46], [-39, -8], [-39, 12], [33, 12], [33, -20]], sP); L.tinta(curva([[-62, -86], [-46, -46], [-39, -8], [-39, 14]], 7), 4.2, tP, 1, 1);
+    mancha([[-60, -90], [-50, -58], [-40, -24], [-40, 8], [32, 8], [33, -20], [0, -90]], sP); L.tinta(curva([[33, -16], [32, 0], [30, 12]], 5), 4.4, tP, 1, 1); L.tinta(curva([[-66, -84], [-51, -58], [-40, -24], [-41, 10]], 7), 4.4, tP, 1, 1);
     tela(l, piel, () => {
       mancha([[-14, -44], [40, -18], [70, -4], [110, 20], [-60, 20], [-120, -60]], sP, 0.5); mancha([[-120, -300], [-70, -300], [-84, -200], [-60, -100], [-120, -60]], sP, 0.8);
       if (p.pelo !== 'calvo' && !RAPADOS.includes(p.pelo) || tapa(p)) { const g = x.createLinearGradient(0, -240, 0, -180); g.addColorStop(0, al(sP, 0.9)); g.addColorStop(1, al(sP, 0)); x.fillStyle = g; x.fillRect(-20, -300, 130, 130); }
       if (rapa) { const z = curva([[96, -222], [70, -214], [50, -190], [40, -160], [32, -126], [10, -128]], 6); mancha([...z, [-10, -160], [-34, -150], [-40, -100], [-60, -72], [-130, -60], [-130, -320], [110, -320]], mz(pb, piel, 0.18), 0.9); for (let i = 0; i < 200; i++) { const a = -104 + azar(i) * 190, b = -290 + azar(i + 200) * 210; if (a > 44 - (b + 190) * 0.2 && b > -222 || (b > -160 && a > -34)) continue; x.beginPath(); x.moveTo(a, b); x.lineTo(a - 1, b + 4); x.lineWidth = 1.5; x.strokeStyle = al(pd, 0.55); x.stroke(); } x.lineWidth = 2; x.strokeStyle = al(pd, 0.7); camino(z, false); x.stroke(); }
-      const g = x.createRadialGradient(54, -86, 0, 54, -86, 34); g.addColorStop(0, al(p.piel > 4 ? '#B8412E' : '#EE6A5C', 0.32)); g.addColorStop(1, al('#EE6A5C', 0)); x.fillStyle = g; x.fillRect(10, -124, 90, 76);
+      const g = x.createRadialGradient(56, -84, 0, 56, -84, 32); g.addColorStop(0, al(p.piel > 4 ? '#B8412E' : '#EE6A5C', 0.32)); g.addColorStop(1, al('#EE6A5C', 0)); x.fillStyle = g; x.fillRect(10, -124, 90, 76);
       if (p.pecas) for (let i = 0; i < 11; i++) { const f = i * 2.4, d = Math.sqrt((i + 0.6) / 11); x.beginPath(); x.arc(62 + cos(f) * d * 21, -94 + sin(f) * d * 11, 1.3 + azar(i) * 0.8, 0, 7); x.fillStyle = al(mz(sP, '#7A2F14', 0.5), 0.6); x.fill(); }
       if (p.barba !== 'no') {
         const zona: XY[] = p.barba === 'bigote' ? curva([[60, -54], [72, -68], [92, -80], [104, -72], [98, -60], [80, -58], [60, -54]], 6) : p.barba === 'perilla' ? curva([[62, -62], [80, -74], [98, -80], [110, -70], [112, 20], [48, 20], [50, -20], [62, -62]], 6) : [...curva([[-2, -128], [16, -124], [26, -92], [46, -68], [72, -70], [96, -80], [116, -78]], 6), [116, 30], [-40, 30], [-26, -60], [-10, -90]];
@@ -161,20 +161,25 @@ export function cabeza(x0: CanvasRenderingContext2D, p: Personaje, q: Pose, tono
         if (!dias && p.barba !== 'bigote') mancha(curva([[70, -52], [84, -60], [108, -60], [108, -34], [86, -32], [72, -40], [70, -52]], 5), piel);
       }
       // la boca
-      const by = -54 + V * 0.4; if (p.labios) mancha(curva([[72, by], [90, by - 11], [106, by - 8], [106, by + 16 + ab * 8], [88, by + 12 + ab * 8], [72, by]], 5), p.labios, 0.6);
-      if (ab) { tela(curva([[74, by - 4], [98, by - 4], [110, by], [104, by + 14 * ab + 4], [88, by + 14 * ab + 4], [74, by - 4]], 5), '#6E1F22', () => { mancha([[70, by - 8], [112, by - 8], [112, by + 2], [70, by]], '#FFF6EE'); }, 3); } else raya([[102, by + 1], [86, by + 2], [q.boca === 5 ? 80 : 74, by - (q.boca === 5 ? 0 : 5)]], 3.4, tP);
-      raya([[96, -86], [98, -92 + ny], [92, -95]], 2.8, al(tP, 0.85));
+      const by = -54 + V * 0.4; if (p.labios) mancha(curva([[72, by - 7], [90, by - 12], [106, by - 10], [106, by + 13 + ab * 10], [86, by + 9 + ab * 10], [72, by - 7]], 5), p.labios, 0.6);
+      if (ab) { tela(curva([[70, by - 9], [86, by - 3], [104, by - 4], [104, by + 12 * ab + 3], [88, by + 15 * ab + 3], [76, by + 6 * ab], [70, by - 9]], 6), '#6E1F22', () => { mancha([[66, by - 12], [110, by - 12], [110, by + 4 * ab], [78, by + 3 * ab]], '#FFF6EE'); mancha(curva([[80, by + 14 * ab + 6], [92, by + 7 * ab + 4], [108, by + 12 * ab + 6], [80, by + 14 * ab + 6]], 5), '#D9696A'); }, 3); } else raya([[95, by - 3], [84, by - 2], [q.boca === 5 ? 78 : 71, by - (q.boca === 5 ? 2 : 9)]], 3.6, tP);
+      if (q.boca !== 5) raya([[70, by - 14], [66, by - 9], [68, by - 4]], 2.4, al(tP, 0.55));
+      raya([[97, -91 + ny], [92, -96 + ny], [89, -91 + ny]], 2.8, al(tP, 0.8));
       if (p.lunar) { x.beginPath(); x.arc(64, -50, 2.7, 0, 7); x.fillStyle = tP; x.fill(); }
       if (p.arrugas) { const c1 = al(mz(sP, '#4A2014', 0.45), 0.75); raya([[86, -90], [74, -76], [70, -58]], 2.6, c1); for (const d of [0, 1, 2]) raya([[36, -140 + d * 7], [28, -143 + d * 10]], 2, c1); for (const b of [-206, -216]) raya([[90, b], [70, b + 2]], 2, c1); }
       // el ojo
-      const [, sy] = talla[p.ojos], oy = -138 + V, h = 27 * sy;
-      if (q.ojos === 3 || (q.guino && dir < 0)) { raya([[46, oy + 2], [62, oy + 9], [78, oy + 4]], 5.5, '#2A1814'); raya([[50, oy + 5], [42, oy + 9]], 3, '#2A1814'); }
+      const [, sy] = talla[p.ojos], oy = -137 + V, h = 34 * sy, osc = '#2A1814';
+      if (q.ojos === 3 || (q.guino && dir < 0)) { L.tinta(curva([[42, oy + 1], [54, oy + 11], [68, oy + 12], [79, oy + 5]], 7), 6, osc, 0.5, 0.4); raya([[46, oy + 5], [37, oy + 8]], 3.6, osc); raya([[53, oy + 10], [46, oy + 16]], 3.2, osc); }
       else {
-        const m = q.ojos === 2 ? 0.55 : 1, f = curva([[80, oy + 4], [76, oy - h * 0.75 * m], [62, oy - h * 0.95 * m], [46, oy + 1], [58, oy + h * 0.55], [74, oy + h * 0.62], [80, oy + 4]], 6);
-        x.save(); camino(f); x.fillStyle = '#FFFDFA'; x.fill(); x.clip(); const ix = 71 + abs(q.mirarX) * 3 * sign(q.mirarX * dir), iy = oy - 1 + q.mirarY * 3; x.beginPath(); x.ellipse(ix, iy, 9, 16 * Math.sqrt(sy), 0, 0, 7); const gi = x.createLinearGradient(0, iy - 15, 0, iy + 15); gi.addColorStop(0, mz(p.iris, '#120A0A', 0.55)); gi.addColorStop(0.5, p.iris); gi.addColorStop(1, mz(p.iris, '#FFE7B8', 0.38)); x.fillStyle = gi; x.fill(); x.lineWidth = 2; x.strokeStyle = mz(p.iris, '#120A0A', 0.8); x.stroke(); x.beginPath(); x.ellipse(ix + 1, iy, 4.6, 8.5, 0, 0, 7); x.fillStyle = '#170D0D'; x.fill(); x.beginPath(); x.ellipse(ix - 2, iy - 6, 2.6, 4, 0, 0, 7); x.fillStyle = '#FFF'; x.fill(); x.restore();
-        L.tinta(curva([[80, oy - 4], [75, oy - h * 0.82 * m], [62, oy - h * m], [46, oy], [38, oy - 3]], 7), 6.4, '#2A1814', 0.5, 0.2); raya([[52, oy - h * 0.6 * m], [43, oy - h * 0.72 * m - 2]], 3.4, '#2A1814'); raya([[56, oy + h * 0.6], [66, oy + h * 0.72], [76, oy + h * 0.62]], 1.8, al(tP, 0.7)); raya([[52, oy - h * 1.15 - 3], [64, oy - h * 1.32 - 3], [77, oy - h * 1.05 - 3]], 2, al(tP, 0.7));
+        const m = q.ojos === 2 ? 0.6 : 1, f = curva([[80, oy + 2], [78, oy - h * 0.6 * m], [66, oy - h * m], [51, oy - h * 0.62 * m], [41, oy + 3], [54, oy + h * 0.56], [70, oy + h * 0.66], [78, oy + h * 0.4], [80, oy + 2]], 7);
+        x.save(); camino(f); x.fillStyle = '#FFFDFA'; x.fill(); x.clip(); const ix = 70 + q.mirarX * dir * 3, iy = oy - 2 + q.mirarY * 4, ry = 21 * Math.sqrt(sy);
+        const sm = x.createLinearGradient(0, oy - h, 0, oy - h * 0.3); sm.addColorStop(0, 'rgba(120,100,110,.55)'); sm.addColorStop(1, 'rgba(120,100,110,0)'); x.fillStyle = sm; x.fillRect(36, oy - h, 50, h);
+        x.beginPath(); x.ellipse(ix, iy, 11.5, ry, 0, 0, 7); const gi = x.createLinearGradient(0, iy - ry, 0, iy + ry); gi.addColorStop(0, mz(p.iris, '#120A0A', 0.55)); gi.addColorStop(0.5, p.iris); gi.addColorStop(1, mz(p.iris, '#FFE7B8', 0.38)); x.fillStyle = gi; x.fill(); x.lineWidth = 2.4; x.strokeStyle = mz(p.iris, '#120A0A', 0.8); x.stroke();
+        x.beginPath(); x.ellipse(ix + 1.5, iy, 5.6, ry * 0.52, 0, 0, 7); x.fillStyle = '#170D0D'; x.fill(); x.beginPath(); x.ellipse(ix - 3, iy - ry * 0.36, 3.4, 5, 0, 0, 7); x.fillStyle = '#FFF'; x.fill(); x.beginPath(); x.arc(ix + 4, iy + ry * 0.4, 1.9, 0, 7); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill(); x.restore();
+        L.tinta(curva([[81, oy - h * 0.3 * m], [77, oy - h * 0.72 * m], [66, oy - h * 1.03 * m], [51, oy - h * 0.66 * m], [41, oy + 1], [35, oy + 1]], 8), 7, osc, 0.5, 0.25); raya([[52, oy - h * 0.6 * m], [43, oy - h * 0.62 * m - 4]], 4, osc); raya([[46, oy - h * 0.3 * m], [36, oy - h * 0.3 * m - 3]], 3.6, osc);
+        raya([[52, oy + h * 0.58], [66, oy + h * 0.72], [78, oy + h * 0.46]], 2.4, al(tP, 0.8)); raya([[48, oy - h * 0.96 - 4], [62, oy - h * 1.26 - 4], [77, oy - h * 1.02 - 4]], 2.2, al(tP, 0.7));
       }
-      x.save(); x.translate(66, -181 + V - q.cejas * 9); pon(tenir(cejaN, cejaT), 0, 0, -0.52, cejaAlto); x.restore();
+      x.save(); x.translate(66, -186 + V - q.cejas * 9); pon(tenir(cejaN, cejaT), 0, 0, -0.56, cejaAlto); x.restore();
     }, 4.8);
     // la oreja
     tela(curva([[6, -112], [2, -146], [-14, -156], [-30, -146], [-32, -118], [-20, -90], [-6, -82], [4, -92], [6, -112]], 6), piel, () => { mancha([[-40, -160], [-18, -160], [-24, -120], [-10, -80], [-40, -80]], sP, 0.7); }, 4.2);
@@ -184,12 +189,16 @@ export function cabeza(x0: CanvasRenderingContext2D, p: Personaje, q: Pose, tono
   };
 
   const nuca = () => {
-    const { tela, raya, mancha } = lapiz(x);
+    // el cráneo acaba abierto por abajo y sus dos líneas siguen por las del cuello: es una sola pieza
+    const { camino, raya, mancha } = lapiz(x), d = -sin(q.giro) * 3;
     for (const s of [-1, 1]) oreja(x, s);
-    const l = curva([[-92, -110], [-98, -180], [-86, -242], [-50, -282], [0, -292], [50, -282], [86, -242], [98, -180], [92, -110], [70, -62], [38, -36], [36, 6], [-36, 6], [-38, -36], [-70, -62], [-92, -110]], 7);
-    tela(l, piel, () => { mancha([[50, -300], [66, -160], [40, 20], [120, 20], [120, -300]], sP, 0.8); mancha([[-60, -50], [0, -34], [60, -50], [60, 20], [-60, 20]], sP, 0.7); if (rapa) { mancha([[-120, -100], [-70, -74], [0, -62], [70, -74], [120, -100], [120, -320], [-120, -320]], mz(pb, piel, 0.18), 0.9); for (let i = 0; i < 200; i++) { const a = (azar(i) - 0.5) * 190, b = -290 + azar(i + 200) * 220; x.beginPath(); x.moveTo(a, b); x.lineTo(a, b + 4); x.lineWidth = 1.5; x.strokeStyle = al(pd, 0.5); x.stroke(); } } else raya([[-26, -40], [0, -34], [26, -40]], 2.4, al(tP, 0.5)); }, 4.8);
-    // sin raya entre la nuca y el cuello
-    mancha([[-33, -6], [33, -6], [33, 14], [-33, 14]], sP);
+    const l = curva([[-36 + d * 1.6, 8], [-37 + d, -22], [-48 + d * 0.5, -44], [-72, -68], [-92, -110], [-98, -180], [-86, -242], [-50, -282], [0, -292], [50, -282], [86, -242], [98, -180], [92, -110], [72, -68], [48 + d * 0.5, -44], [37 + d, -22], [36 + d * 1.6, 8]], 7);
+    x.save(); camino(l); x.fillStyle = piel; x.fill(); x.clip();
+    mancha([[50, -300], [68, -180], [58, -90], [30, -40], [120, 0], [120, -300]], sP, 0.7);
+    if (rapa) { mancha([...curva([[-120, -112], [-84, -92], [-52, -66], [0, -56], [52, -66], [84, -92], [120, -112]], 6), [120, -320], [-120, -320]], mz(pb, piel, 0.18), 0.9); for (let i = 0; i < 200; i++) { const a = (azar(i) - 0.5) * 190, b = -290 + azar(i + 200) * 220; x.beginPath(); x.moveTo(a, b); x.lineTo(a, b + 4); x.lineWidth = 1.5; x.strokeStyle = al(pd, 0.5); x.stroke(); } }
+    mancha([...curva([[-80 + d, -62], [-40 + d, -36], [d, -28], [40 + d, -36], [80 + d, -62]], 7), [80, 20], [-80, 20]], sP, 0.95);
+    if (!rapa) raya([[-22 + d, -34], [d, -29], [22 + d, -34]], 2.4, al(tP, 0.45));
+    x.restore(); camino(l, false); x.lineWidth = 4.6; x.strokeStyle = tP; x.stroke();
   };
 
   const aretes = () => {
