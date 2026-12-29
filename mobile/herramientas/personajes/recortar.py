@@ -34,7 +34,7 @@ def mayor(m, n=1):
 def color(n, x0, y0, x1, y1, base, quita=None):
     al = A[y0:y1, x0:x1].copy()
     al *= nd.binary_dilation(mayor(al > 0.45 if 'ceja' in n or 'rizos' in n else nd.binary_dilation(al > 0.3, iterations=2)), iterations=1)
-    if quita is not None: al *= quita(al.shape)
+    if quita is not None: al *= quita(al.shape, al) if hasattr(quita, 'con_alfa') else quita(al.shape)
     guarda(n, np.clip(LUM[y0:y1, x0:x1] / base * 0.5, 0, 1) * 255, al)
 
 # ── cabeza: sin cuello y sin nariz ──
@@ -101,7 +101,26 @@ color('ceja1', 1488, 202, 1592, 242, 60); color('ceja2', 1487, 274, 1590, 322, 6
 
 # ── pelo ──
 P = 222
-for n, b in (('largo_d', (93, 527, 399, 904)), ('largo_t', (408, 527, 704, 919)), ('melena_d', (768, 537, 1046, 819)), ('melena_t', (1060, 538, 1336, 818)), ('rizos_d', (1398, 527, 1705, 812)), ('rizos_t', (1724, 527, 2032, 826)), ('tupe_d', (2097, 527, 2330, 738)), ('tupe_t', (2356, 526, 2589, 812))): color(n, *b, P)
+def funde(y0, y1, y2, y3):
+    """Quita el borde del hueco de la cara entre la oreja y el hombro: ahí el pelo de delante
+    se funde con el de detrás, para que sirva con cualquier forma de cara."""
+    def f(s, al):
+        h, w = s; hueco = np.zeros(s, bool); c = w // 2
+        for y in range(h):
+            v = al[y] < 0.5
+            if not v[c]: continue
+            i = c - np.argmax(~v[c::-1]) if (~v[:c]).any() else 0
+            d = c + np.argmax(~v[c:]) if (~v[c:]).any() else w
+            if i > 0 and d < w: hueco[y, i + 1:d] = True
+        dist = nd.distance_transform_edt(~hueco)
+        t = np.clip((dist - 8) / 16, 0, 1); t = t * t * (3 - 2 * t)
+        Y = np.arange(h)[:, None]
+        k = np.clip((Y - y0) / (y1 - y0), 0, 1) * np.clip((y3 - Y) / (y3 - y2), 0, 1)
+        return 1 - k * (1 - t)
+    f.con_alfa = True
+    return f
+FUNDE = {'largo_d': (158, 176, 246, 270), 'melena_d': (170, 188, 900, 901), 'rizos_d': (180, 198, 900, 901)}
+for n, b in (('largo_d', (93, 527, 399, 904)), ('largo_t', (408, 527, 704, 919)), ('melena_d', (768, 537, 1046, 819)), ('melena_t', (1060, 538, 1336, 818)), ('rizos_d', (1398, 527, 1705, 812)), ('rizos_t', (1724, 527, 2032, 826)), ('tupe_d', (2097, 527, 2330, 738)), ('tupe_t', (2356, 526, 2589, 812))): color(n, *b, P, funde(*FUNDE[n]) if n in FUNDE else None)
 
 # ── manos sin la bola de la muñeca, y zapatilla ──
 corta = lambda y0=None, y1=None: (lambda s: suave(np.arange(s[0])[:, None] * np.ones(s) >= y0, 0.6) if y0 else suave(np.arange(s[0])[:, None] * np.ones(s) < y1, 0.6))

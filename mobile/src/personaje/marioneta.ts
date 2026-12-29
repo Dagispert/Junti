@@ -206,7 +206,10 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: P
   const mata = (n: string, cx: number, cy: number, sx: number, sy: number, prof: number) => {
     if (liso) return;
     const im = tenir(n, tonoPelo); x.save();
-    if (p.gorro) { x.beginPath(); x.rect(-300, -218, 600, 700); x.clip(); } x.translate(cx + q.g * prof, cy - q.v * prof * 0.5 - (im.height * sy) / 2);
+    const bajo = p.gorro && p.pelo === 'rizos', atras = n.endsWith('_t');
+    if (bajo && !atras) { x.beginPath(); x.ellipse(q.g * -5, -108, 154, 124, 0, 0, 7); x.clip(); }
+    if (bajo && atras) { cy = -108; sy = 0.96; }
+    if (p.gorro && !bajo) { x.beginPath(); x.rect(-300, -218, 600, 700); x.clip(); } x.translate(cx + q.g * prof, cy - q.v * prof * 0.5 - (im.height * sy) / 2);
     x.transform(1, 0, p.pelo === 'largo' ? q.vaiven * 0.05 : p.pelo === 'melena' ? q.vaiven * 0.03 : 0, 1, 0, 0);
     x.drawImage(im, (-im.width * sx) / 2, 0, im.width * sx, im.height * sy); x.restore();
   };
@@ -295,13 +298,16 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: P
     for (const s of [-1, 1]) soplo(s * 62 * est + G, -88 + V, 36, p.piel > 3 ? '#B8412E' : '#EE6A5C', p.piel > 3 ? 0.3 : 0.32);
     if (p.pecas) for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; x.beginPath(); x.arc(s * (28 + azar(i) * 48) + G, -100 + azar(i + 40) * 24 + V, 1.1 + azar(i + 9), 0, 7); x.fillStyle = al(mz(sP, '#7A2F14', 0.5), 0.7); x.fill(); }
     if (p.barba !== 'no') {
-      const l = curva([[-90, -136], [-85, -112], [-78, -70], [-52, -66], [-30, -72], [0, -76], [30, -72], [52, -66], [78, -70], [85, -112], [90, -136], [89, -72], [60, 20], [-60, 20], [-89, -72], [-90, -136]], 6).map(([a, b]) => [(a * (b > -66 && p.forma !== 'fina' ? 1.16 : 1)) + (b < 0 ? G * (1 - min(1, abs(a) / 100)) : 0), b + V * (1 - min(1, abs(a) / 100))] as XY);
+      const alta: XY[] = [[-91, -134], [-86, -106], [-77, -82], [-58, -68], [-32, -71], [0, -76], [32, -71], [58, -68], [77, -82], [86, -106], [91, -134]];
+      const l = [...curva(alta, 6).map(([a, b]) => [a + G * (1 - min(1, abs(a) / 100)), b + V * (1 - min(1, abs(a) / 100))] as XY), [95, -76], [112, -60], [90, 20], [-90, 20], [-112, -60], [-95, -76]] as XY[];
       const cara = (z: XY[]) => z.map(([a, b]) => [a + G, b + V] as XY), tb = p.colorPelo > 5 ? pd : mz(pb, '#120C0C', 0.1);
       const zona = p.barba === 'perilla' ? cara(curva([[-44, -62], [-24, -74], [0, -72], [24, -74], [44, -62], [46, -34], [34, 20], [-34, 20], [-46, -34], [-44, -62]], 6)) : p.barba === 'bigote' ? cara(curva([[-46, -50], [-34, -66], [-8, -75], [0, -71], [8, -75], [34, -66], [46, -50], [24, -56], [0, -60], [-24, -56], [-46, -50]], 6)) : l;
       const dias = p.barba === 'dias';
       mancha(zona, tb, dias ? 0.24 : 1); x.save(); camino(zona); x.clip();
       for (let i = 0; i < (dias ? 260 : 90); i++) { const a = (azar(i) - 0.5) * 210, b = -104 + azar(i + 70) * 104; if (dias) { x.beginPath(); x.moveTo(a, b); x.lineTo(a, b + 3); x.lineWidth = 1.3; x.strokeStyle = al(pd, 0.5); x.stroke(); } else raya([[a, b], [a * 0.98, b + 9], [a * 0.94, b + 18]], 2, i % 3 ? al(pd, 0.9) : al(pl, 0.6)); }
       x.restore();
+      // el borde de arriba, a pelitos
+      if (p.barba === 'barba') for (let i = 3; i < 57; i++) { const [a, b] = l[i], m = a < 0 ? 1 : -1; if (abs(a) > 34) raya([[a, b + 6], [a + m * 1.5, b], [a + m * (2 + 2 * azar(i)), b - 3 - 5 * azar(i + 9)]], 2.6, tb); }
       if (!dias && p.barba !== 'bigote') { camino(cara(curva([[-46, -53], [-30, -58], [0, -61], [30, -58], [46, -53], [38, -36], [20, -26], [0, -24], [-20, -26], [-38, -36], [-46, -53]], 6))); x.fillStyle = piel; x.fill(); }
     }
     if (p.arrugas) {
@@ -348,7 +354,7 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: P
   if (p.gorro) {
     const co = p.gorro, a = p.pelo === 'rizos' ? 1.24 : liso ? 0.93 : p.pelo === 'tupe' ? 1.02 : 1.12, d = q.g * 5, w = 118 * a, U = (l: XY[]) => l.map(([m, n]) => [m * a + d, n] as XY);
     x.beginPath(); x.arc(d - q.vaiven * 6, -352, 27, 0, 7); x.fillStyle = p.color2; x.fill(); x.lineWidth = 4.4; x.strokeStyle = T(p.color2); x.stroke();
-    tela(U(curva([[-114, -205], [-112, -268], [-72, -320], [0, -338], [72, -320], [112, -268], [114, -205]], 8)), co, () => { mancha(U([[50, -345], [70, -200], [130, -200], [130, -345]]), sombra(co), 0.7); for (const m of [-0.62, -0.22, 0.22, 0.62]) raya([[d + m * 60, -330], [d + m * w * 0.95, -280], [d + m * w * 1.02, -212]], 2.4, al(T(co), 0.5)); });
+    tela(U(curva([[-114, -222], [-112, -268], [-72, -320], [0, -338], [72, -320], [112, -268], [114, -222]], 8)), co, () => { mancha(U([[50, -345], [70, -200], [130, -200], [130, -345]]), sombra(co), 0.7); for (const m of [-0.62, -0.22, 0.22, 0.62]) raya([[d + m * 60, -330], [d + m * w * 0.95, -280], [d + m * w * 1.02, -212]], 2.4, al(T(co), 0.5)); });
     tela(U(curva([[-119, -196], [-118, -236], [-60, -246], [0, -249], [60, -246], [118, -236], [119, -196], [60, -207], [0, -211], [-60, -207], [-119, -196]], 6)), mz(co, '#FFFFFF', 0.1), () => { for (let m = -5; m <= 5; m++) raya([[d + m * 21 * a, -252], [d + m * 21.4 * a, -196]], 2.4, al(T(co), 0.5)); });
   }
   if (p.pendientes) for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 104 - q.g * 3, -76, 7, 0, 7); x.fillStyle = p.pendientes; x.fill(); x.lineWidth = 2.6; x.strokeStyle = mz(p.pendientes, '#1A0E0E', 0.7); x.stroke(); }
