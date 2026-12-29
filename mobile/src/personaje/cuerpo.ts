@@ -106,6 +106,8 @@ export function cuerpo(x: CanvasRenderingContext2D, p: Personaje, q: Pose, { pie
     const junto = p.arriba === 'tirantes' && modo === 'entero' && (cerca(s) || z(s)) ? undefined : todo;
     if (modo === 'hombro') { x.save(); x.beginPath(); x.arc(P0[0], P0[1] - 6, 56, 0, 7); x.clip(); if (abierta) { const o = M(s * 62 * K, 100)[0]; x.beginPath(); x.rect(s * ct > 0 ? o : o - 400, -100, 400, 600); x.clip(); } }
     else {
+    const cosa = s < 0 ? q.cosaI : q.cosaD;
+    if (cosa) { x.save(); x.translate(P2[0] + d2[0] * 46, P2[1] + d2[1] * 46); cosa(x); x.restore(); }
     x.save(); x.translate(P2[0], P2[1]);
     const ang = atan2(d2[0], d2[1]), arriba = d2[1] < 0 && mano !== 'mano';
     x.rotate(-ang + (arriba ? PI : 0) + (s * q.giroMano * PI) / 180);

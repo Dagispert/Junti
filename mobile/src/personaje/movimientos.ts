@@ -24,6 +24,8 @@ export type Pose = {
   zi: 0 | 1 | 2; zd: 0 | 1 | 2;
   /** cuánto levanta cada pie y cuánto lo adelanta (−1 a 1) */
   pi: number; pd: number; ai: number; ad: number;
+  /** lo que lleva en cada mano: se dibuja con el origen en la mano, sin girar, y los dedos quedan por delante */
+  cosaI?: (x: CanvasRenderingContext2D) => void; cosaD?: (x: CanvasRenderingContext2D) => void;
 };
 export type Mano = 'mano' | 'palma' | 'puno';
 export const QUIETO: Pose = { giro: 0, giroCabeza: 0, g: 0, v: 0, inclina: 0, ojos: 1, guino: false, mirarX: 0, mirarY: 0, cejas: 0, boca: 1, respira: 0, vaiven: 0, cadera: 0, salto: 0, torso: 0, estira: 0, vuelo: 0, bi: [13, -3], bd: [13, -3], fi: [2, 10], fd: [2, 10], mi: 'mano', md: 'mano', giroMano: 0, zi: 0, zd: 0, pi: 0, pd: 0, ai: 0, ad: 0 };
