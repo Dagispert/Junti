@@ -75,9 +75,11 @@ export async function firmarUno(bucket: string, path: string): Promise<string | 
   return (await firmar(bucket, [path]))[path];
 }
 
-/** Al cerrar sesión: que no queden enlaces de la cuenta en este dispositivo. */
+/** Al cerrar sesión: que no queden enlaces ni archivos de la cuenta en este dispositivo. */
 export function olvidarFirmas() {
   guardadas = {};
+  // (los que guarda public/sw.js: mismo nombre que ALMACEN allí)
+  if (web && 'caches' in window) caches.delete('junti-archivos-1').catch(() => {});
   if (web)
     try {
       localStorage.removeItem(CLAVE);

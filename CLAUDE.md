@@ -20,3 +20,4 @@ Un minijuego no está terminado hasta que tiene:
 - **Enlaces a archivos siempre con `firmar` / `firmarUno`** (`lib/firmas.ts`): reutilizan el mismo enlace durante días para que el móvil no vuelva a descargar. Nunca `createSignedUrl(s)` directamente.
 - **Subidas con `cacheControl: CACHE_LARGA`**, y las fotos pasadas antes por `comprimirFoto` (`lib/comprimir.ts`).
 - Vídeos grabados en la app con poca tasa de bits (~1 Mbps).
+- **Cada móvil descarga cada archivo una sola vez**: lo guarda `public/sw.js` (por su ruta, sin el token). Por eso una ruta del almacén **nunca se reutiliza** para otro contenido: cada subida, con nombre nuevo.
