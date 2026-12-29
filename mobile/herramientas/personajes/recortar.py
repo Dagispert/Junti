@@ -68,7 +68,7 @@ def rasgo(n, x0, y0, x1, y1, ojos=False, boca=False):
             if s[0].start < 16: peso *= 1 - suave(nd.binary_dilation(l == i + 1, iterations=4), 1)
     if boca:
         yy, xx = np.mgrid[:h, :w]
-        peso *= np.clip((1 - ((xx - w / 2) / (w * 0.47)) ** 2 - np.clip((yy - 26) / 40, 0, 1) ** 2) * 6, 0, 1)
+        peso *= np.clip((1 - ((xx - w / 2) / (w * 0.41)) ** 2 - np.clip((yy - 26) / 40, 0, 1) ** 2) * 6, 0, 1)
     r = 1 - (1 - r) * peso[..., None]
     guarda(n + '_m', r * 255, np.ones((h, w)))
     R, G, B = f[..., 0], f[..., 1], f[..., 2]
@@ -101,26 +101,44 @@ color('ceja1', 1488, 202, 1592, 242, 60); color('ceja2', 1487, 274, 1590, 322, 6
 
 # ── pelo ──
 P = 222
+def hueco_de(al):
+    """El hueco de la cara: en cada fila, lo vacío entre los dos lados del pelo."""
+    h, w = al.shape; m = np.zeros(al.shape, bool); c = w // 2
+    for y in range(h):
+        v = al[y] < 0.5
+        if not v[c] or v[:c].all() or v[c:].all(): continue
+        m[y, c - np.argmax(~v[c::-1]) + 1:c + np.argmax(~v[c:])] = True
+    return m
+borde = lambda m: (lambda t: t * t * (3 - 2 * t))(np.clip((nd.distance_transform_edt(~m) - 8) / 16, 0, 1))
 def funde(y0, y1, y2, y3):
-    """Quita el borde del hueco de la cara entre la oreja y el hombro: ahí el pelo de delante
-    se funde con el de detrás, para que sirva con cualquier forma de cara."""
+    """El pelo de delante se funde con el entero de detrás (_e) entre la oreja y el
+    hombro: así no se ve el borde de la cabeza original con otras formas de cara."""
     def f(s, al):
-        h, w = s; hueco = np.zeros(s, bool); c = w // 2
-        for y in range(h):
-            v = al[y] < 0.5
-            if not v[c]: continue
-            i = c - np.argmax(~v[c::-1]) if (~v[:c]).any() else 0
-            d = c + np.argmax(~v[c:]) if (~v[c:]).any() else w
-            if i > 0 and d < w: hueco[y, i + 1:d] = True
-        dist = nd.distance_transform_edt(~hueco)
-        t = np.clip((dist - 8) / 16, 0, 1); t = t * t * (3 - 2 * t)
-        Y = np.arange(h)[:, None]
-        k = np.clip((Y - y0) / (y1 - y0), 0, 1) * np.clip((y3 - Y) / (y3 - y2), 0, 1)
-        return 1 - k * (1 - t)
+        Y = np.arange(s[0])[:, None]
+        return 1 - np.clip((Y - y0) / (y1 - y0), 0, 1) * np.clip((y3 - Y) / (y3 - y2), 0, 1) * (1 - borde(hueco_de(al)))
     f.con_alfa = True
     return f
+def entero(n, x0, y0, x1, y1):
+    """El mismo pelo con el hueco relleno, para ponerlo detrás de la cabeza."""
+    al = A[y0:y1, x0:x1].copy(); al *= nd.binary_dilation(mayor(al > 0.45), iterations=1)
+    L = np.clip(LUM[y0:y1, x0:x1] / P * 0.5, 0, 1); h, w = al.shape; m = hueco_de(al); Y, X = np.mgrid[:h, :w]
+    # por abajo se cierra uniendo las dos puntas con una curva
+    filas = np.where(m.any(axis=1))[0]; yb = filas[-1]; f = m[yb - 6]; xs = np.where(f)[0]; a, b = xs[0] - 6, xs[-1] + 6
+    u = (np.arange(w) - a) / (b - a); suelo = yb + 2 - 12 * np.sin(np.pi * np.clip(u, 0, 1))
+    m &= Y <= suelo[None, :]
+    d = nd.distance_transform_edt(~m); cerca = (d > 9) & (d < 26) & (al > 0.95) & (Y > h * 0.6) & (L > 0.27)
+    tono = float(np.median(L[cerca])); t = borde(m)
+    # cerca del borde de abajo de las puntas se respeta su línea
+    lleno = nd.binary_fill_holes(nd.binary_closing(np.pad((al > 0.5) | m, 9), iterations=7))[9:-9, 9:-9] & (((al > 0.5) | m) | (Y > h * 0.35))
+    nuevo = nd.binary_erosion(lleno, iterations=2) & (al < 0.98)
+    L = np.where(m | nuevo, tono, L * t + tono * (1 - t)); al = np.where(nuevo, 1, np.maximum(al, suave(lleno, 0.6)))
+    fuera = nd.distance_transform_edt(lleno); tinta = np.clip((5.2 - fuera) / 1.6, 0, 1)
+    L = L * (1 - tinta) + np.minimum(L, 0.12) * tinta
+    guarda(n, L * 255, al)
 FUNDE = {'largo_d': (158, 176, 246, 270), 'melena_d': (170, 188, 900, 901), 'rizos_d': (180, 198, 900, 901)}
-for n, b in (('largo_d', (93, 527, 399, 904)), ('largo_t', (408, 527, 704, 919)), ('melena_d', (768, 537, 1046, 819)), ('melena_t', (1060, 538, 1336, 818)), ('rizos_d', (1398, 527, 1705, 812)), ('rizos_t', (1724, 527, 2032, 826)), ('tupe_d', (2097, 527, 2330, 738)), ('tupe_t', (2356, 526, 2589, 812))): color(n, *b, P, funde(*FUNDE[n]) if n in FUNDE else None)
+for n, b in (('largo_d', (93, 527, 399, 904)), ('melena_d', (768, 537, 1046, 819)), ('rizos_d', (1398, 527, 1705, 812)), ('rizos_t', (1724, 527, 2032, 826)), ('tupe_d', (2097, 527, 2330, 738)), ('tupe_t', (2356, 526, 2589, 812))): color(n, *b, P, funde(*FUNDE[n]) if n in FUNDE else None)
+
+for n, b in (('largo_e', (93, 527, 399, 904)), ('melena_e', (768, 537, 1046, 819)), ('rizos_e', (1398, 527, 1705, 812))): entero(n, *b)
 
 # ── manos sin la bola de la muñeca, y zapatilla ──
 corta = lambda y0=None, y1=None: (lambda s: suave(np.arange(s[0])[:, None] * np.ones(s) >= y0, 0.6) if y0 else suave(np.arange(s[0])[:, None] * np.ones(s) < y1, 0.6))

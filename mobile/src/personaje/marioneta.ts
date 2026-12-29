@@ -23,7 +23,7 @@ export type Mano = 'mano' | 'palma' | 'puno';
 export const QUIETO: Pose = { g: 0, v: 0, inclina: 0, ojos: 1, mirarX: 0, mirarY: 0, cejas: 0, boca: 1, respira: 0, vaiven: 0, cadera: 0, salto: 0, torso: 0, bi: [13, -3], bd: [13, -3], mi: 'mano', md: 'mano', giroMano: 0, pi: 0, pd: 0 };
 export const SUELO = 985;
 
-const NOMBRES = ['cabeza', 'ojos1_m', 'ojos1_b', 'ojos1_p', 'ojos2_m', 'ojos2_b', 'ojos2_p', 'ojos3_m', 'nariz_m', 'boca1_m', 'boca2_m', 'boca2_p', 'boca3_m', 'boca3_p', 'boca4_m', 'boca4_p', 'boca5_m', 'ceja1', 'ceja2', 'largo_d', 'largo_t', 'melena_d', 'melena_t', 'rizos_d', 'rizos_t', 'tupe_d', 'tupe_t', 'mano', 'palma', 'puno', 'zapato'];
+const NOMBRES = ['cabeza', 'ojos1_m', 'ojos1_b', 'ojos1_p', 'ojos2_m', 'ojos2_b', 'ojos2_p', 'ojos3_m', 'nariz_m', 'boca1_m', 'boca2_m', 'boca2_p', 'boca3_m', 'boca3_p', 'boca4_m', 'boca4_p', 'boca5_m', 'ceja1', 'ceja2', 'largo_d', 'largo_e', 'melena_d', 'melena_e', 'rizos_d', 'rizos_t', 'rizos_e', 'tupe_d', 'tupe_t', 'mano', 'palma', 'puno', 'zapato'];
 type Img = HTMLImageElement | HTMLCanvasElement;
 const piezas: Record<string, HTMLImageElement> = {};
 export async function cargarPiezas(ruta: (n: string) => string) {
@@ -63,6 +63,17 @@ function tenir(n: string, tonos: [number, string][]) {
   return c;
 }
 
+/** La silueta de la cabeza solo de la oreja para abajo. */
+function mitadBaja(forma: string, im: HTMLCanvasElement) {
+  const k = `baja-${forma}`, ya = hechas.get(k);
+  if (ya) return ya;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const y = c.getContext('2d')!, g = y.createLinearGradient(0, 178, 0, 200); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+  y.drawImage(im, 0, 0); y.globalCompositeOperation = 'destination-in'; y.fillStyle = g; y.fillRect(0, 0, c.width, c.height);
+  hechas.set(k, c);
+  return c;
+}
+
 function curva(p: readonly XY[], n = 8): XY[] {
   const o: XY[] = [];
   for (let i = 0; i < p.length - 1; i++) {
@@ -75,6 +86,7 @@ const esp = (l: readonly XY[]): XY[] => l.map(([a, b]) => [-a, b]);
 
 let taller: HTMLCanvasElement | null = null;
 let globo: HTMLCanvasElement | null = null;
+let velo: HTMLCanvasElement | null = null;
 
 /** La cabeza con otra mandíbula: se ensancha o se afina fila a fila por debajo de las orejas. */
 function cabezaDe(forma: Personaje['forma'], im: HTMLCanvasElement) {
@@ -202,18 +214,36 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: P
 
   // ───────── Cabeza (se prepara el movimiento para el pelo de detrás) ─────────
   const alCuello = () => { x.translate(cad * 0.35 + q.torso * 0.6, q.respira * -3); x.translate(0, 20); x.rotate((q.inclina * PI) / 180); x.translate(0, -20); };
-  const pelos = { largo: [0, -100, 1.24, 1.26, 0, -84, 1.26, 1.22], rapado: [0, 0, 1, 1, 0, 0, 1, 1], calvo: [0, 0, 1, 1, 0, 0, 1, 1], melena: [0, -130, 1.2, 1.2, 0, -118, 1.2, 1.2], rizos: [0, -142, 1.18, 1.18, 0, -150, 1.2, 1.2], tupe: [0, -211, 1.12, 1.04, 0, -190, 0.86, 0.84] }[p.pelo];
+  const pelos = { largo: [0, -100, 1.24, 1.26, 0, -84, 1.26, 1.22], rapado: [0, 0, 1, 1, 0, 0, 1, 1], calvo: [0, 0, 1, 1, 0, 0, 1, 1], melena: [0, -130, 1.2, 1.2, 0, -118, 1.2, 1.2], rizos: [0, -153, 1.18, 1.18, 0, -150, 1.2, 1.2], tupe: [0, -211, 1.12, 1.04, 0, -190, 0.86, 0.84] }[p.pelo];
   const mata = (n: string, cx: number, cy: number, sx: number, sy: number, prof: number) => {
     if (liso) return;
     const im = tenir(n, tonoPelo); x.save();
     const bajo = p.gorro && p.pelo === 'rizos', atras = n.endsWith('_t');
-    if (bajo && !atras) { x.beginPath(); x.ellipse(q.g * -5, -108, 154, 124, 0, 0, 7); x.clip(); }
+    if (bajo && !atras) { x.beginPath(); x.ellipse(q.g * 2, -108, 154, 124, 0, 0, 7); x.clip(); }
     if (bajo && atras) { cy = -108; sy = 0.96; }
     if (p.gorro && !bajo) { x.beginPath(); x.rect(-300, -218, 600, 700); x.clip(); } x.translate(cx + q.g * prof, cy - q.v * prof * 0.5 - (im.height * sy) / 2);
     x.transform(1, 0, p.pelo === 'largo' ? q.vaiven * 0.05 : p.pelo === 'melena' ? q.vaiven * 0.03 : 0, 1, 0, 0);
+    if (n.endsWith('_d') && p.pelo !== 'tupe') {
+      // de la oreja para abajo, el pelo pasa por detrás de la cara
+      if (!velo) { velo = document.createElement('canvas'); velo.width = 880; velo.height = 1040; }
+      const y = velo.getContext('2d')!, m = x.getTransform(); x.restore(); x.save();
+      const b = x.getTransform(); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, 880, 1040);
+      y.setTransform(new DOMMatrix([2, 0, 0, 2, 440, 690]).multiply(b.inverse().multiply(m)));
+      y.drawImage(im, (-im.width * sx) / 2, 0, im.width * sx, im.height * sy);
+      const c = mitadBaja(p.forma, cabezaDe(p.forma, tenir('cabeza', tonoPiel)));
+      y.setTransform(2, 0, 0, 2, 440, 690); y.globalCompositeOperation = 'destination-out'; y.drawImage(c, -c.width / 2, -289);
+      if (p.gorro) { x.beginPath(); if (bajo) x.ellipse(q.g * 2, -108, 154, 124, 0, 0, 7); else x.rect(-300, -218, 600, 700); x.clip(); }
+      x.drawImage(velo, -220, -345, 440, 520); x.restore();
+      return;
+    }
     x.drawImage(im, (-im.width * sx) / 2, 0, im.width * sx, im.height * sy); x.restore();
   };
-  x.save(); alCuello(); mata(p.pelo + '_t', pelos[4], pelos[5], pelos[6], pelos[7], -9); x.restore();
+  // el tupé, con su nuca; los demás, el mismo pelo entero y moviéndose a la vez que el de delante
+  x.save(); alCuello();
+  if (p.pelo === 'tupe') mata('tupe_t', pelos[4], pelos[5], pelos[6], pelos[7], -9);
+  else if (p.pelo === 'rizos' && p.gorro) mata('rizos_t', pelos[4], pelos[5], pelos[6], pelos[7], 0);
+  else mata(p.pelo + '_e', pelos[0], pelos[1], pelos[2], pelos[3], 4);
+  x.restore();
 
   // ───────── Cuerpo ─────────
   if (!soloCabeza) {
@@ -296,7 +326,7 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: P
     }
     const fr = x.createLinearGradient(0, -250, 0, p.pelo === 'tupe' ? -196 : -176); fr.addColorStop(0, al(sP, 0.95)); fr.addColorStop(0.7, al(sP, 0.7)); fr.addColorStop(1, al(sP, 0)); x.fillStyle = fr; if (!liso || p.gorro) x.fillRect(-130, -300, 260, 150);
     for (const s of [-1, 1]) soplo(s * 62 * est + G, -88 + V, 36, p.piel > 3 ? '#B8412E' : '#EE6A5C', p.piel > 3 ? 0.3 : 0.32);
-    if (p.pecas) for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; x.beginPath(); x.arc(s * (28 + azar(i) * 48) + G, -100 + azar(i + 40) * 24 + V, 1.1 + azar(i + 9), 0, 7); x.fillStyle = al(mz(sP, '#7A2F14', 0.5), 0.7); x.fill(); }
+    if (p.pecas) for (let i = 0; i < 22; i++) { const s = i % 2 ? 1 : -1, n = (i >> 1) + 0.6, f = n * 2.4 + s, d = Math.sqrt(n / 11); x.beginPath(); x.arc(s * 54 + cos(f) * d * 27 + G, -92 + sin(f) * d * 12 + V, 1.3 + azar(i + 9) * 0.8, 0, 7); x.fillStyle = al(mz(sP, '#7A2F14', 0.5), 0.6); x.fill(); }
     if (p.barba !== 'no') {
       const alta: XY[] = [[-91, -134], [-86, -106], [-77, -82], [-58, -68], [-32, -71], [0, -76], [32, -71], [58, -68], [77, -82], [86, -106], [91, -134]];
       const l = [...curva(alta, 6).map(([a, b]) => [a + G * (1 - min(1, abs(a) / 100)), b + V * (1 - min(1, abs(a) / 100))] as XY), [95, -76], [112, -60], [90, 20], [-90, 20], [-112, -60], [-95, -76]] as XY[];
@@ -338,7 +368,7 @@ export function dibujarPersonaje(x: CanvasRenderingContext2D, p: Personaje, q: P
       x.drawImage(t, ox - 117 * sx, oy - 54 * sy, 234 * sx, 108 * sy); encima(no + '_p', ox, oy, sx, sy);
     }
     const ce = tenir(p.cejas === 'rectas' ? 'ceja2' : 'ceja1', [[0.2, mz(pd, '#120A0A', 0.45)], [0.5, p.colorPelo === 6 || p.colorPelo === 7 ? '#77747A' : mz(pb, '#2A1712', 0.45)]]);
-    for (const s of [-1, 1]) { x.save(); x.translate(s * 55 * est + G, -183 + V - q.cejas * 9); x.scale(s, 1); x.rotate(-q.cejas * 0.06); pon(ce, 0, 0, 0.74, p.cejas === 'gruesas' ? 1.15 : p.cejas === 'rectas' ? 0.7 : 0.8); x.restore(); }
+    for (const s of [-1, 1]) { x.save(); x.translate(s * 55 * est + G, (p.pelo === 'rizos' ? -179 : -183) + V - q.cejas * 9); x.scale(s, 1); x.rotate(-q.cejas * 0.06); pon(ce, 0, 0, 0.74, p.cejas === 'gruesas' ? 1.15 : p.cejas === 'rectas' ? 0.7 : 0.8); x.restore(); }
     x.globalCompositeOperation = 'destination-in'; x.drawImage(im, -im.width / 2, -289, im.width, im.height);
     x.globalCompositeOperation = 'source-over';
     if (p.gafas !== 'no') {
