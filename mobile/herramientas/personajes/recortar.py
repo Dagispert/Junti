@@ -136,7 +136,7 @@ def entero(n, x0, y0, x1, y1):
     L = L * (1 - tinta) + np.minimum(L, 0.12) * tinta
     guarda(n, L * 255, al)
 FUNDE = {'largo_d': (158, 176, 246, 270), 'melena_d': (170, 188, 900, 901), 'rizos_d': (180, 198, 900, 901)}
-for n, b in (('largo_d', (93, 527, 399, 904)), ('melena_d', (768, 537, 1046, 819)), ('rizos_d', (1398, 527, 1705, 812)), ('rizos_t', (1724, 527, 2032, 826)), ('tupe_d', (2097, 527, 2330, 738)), ('tupe_t', (2356, 526, 2589, 812))): color(n, *b, P, funde(*FUNDE[n]) if n in FUNDE else None)
+for n, b in (('largo_d', (93, 527, 399, 904)), ('largo_t', (408, 527, 704, 919)), ('melena_d', (768, 537, 1046, 819)), ('melena_t', (1060, 538, 1336, 818)), ('rizos_d', (1398, 527, 1705, 812)), ('rizos_t', (1724, 527, 2032, 826)), ('tupe_d', (2097, 527, 2330, 738)), ('tupe_t', (2356, 526, 2589, 812))): color(n, *b, P, funde(*FUNDE[n]) if n in FUNDE else None)
 
 for n, b in (('largo_e', (93, 527, 399, 904)), ('melena_e', (768, 537, 1046, 819)), ('rizos_e', (1398, 527, 1705, 812))): entero(n, *b)
 
