@@ -8,6 +8,7 @@ import {
   LogOut,
   MessageCircle,
   Shield,
+  Smile,
   X,
 } from 'lucide-react-native';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -66,7 +67,7 @@ export default function Settings() {
   const temaElegido = useTema();
   const fondoElegido = useFondo();
   const esquema = useEsquema();
-  const { me, user, groups, saveProfile, saveAbout, setAvatar, signOut, deleteAccount } =
+  const { me, user, groups, saveProfile, saveAbout, setAvatar, signOut, deleteAccount, hayPersonajes } =
     useStore();
   const profile = user(me);
   const [name, setName] = useState(profile.name);
@@ -270,6 +271,14 @@ export default function Settings() {
       {/* ── Tu perfil ── */}
       <SectionTitle title="Tu perfil" hint="Lo que ven las personas de tus grupos." />
       <Lista>
+        {hayPersonajes && (
+          <FilaEnlace
+            icon={Smile}
+            title="Tu personaje"
+            summary={profile.personaje ? 'Cambiarlo' : 'Créalo'}
+            onPress={() => router.push('/personaje')}
+          />
+        )}
         {row(
           'nombre',
           'Nombre y ciudad',

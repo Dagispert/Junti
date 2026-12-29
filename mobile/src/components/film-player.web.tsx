@@ -5,6 +5,9 @@ import { accentDay, accentNight, DEFAULT_ACCENT } from '@/lib/accent';
 import { type Sonido, sonar } from '@/lib/sonidos';
 import type { DatosPelicula, Plan } from '@/pelicula/guion';
 import { FLASH, Pelicula } from '@/pelicula/pelicula';
+import { pintarReparto, prepararReparto } from '@/pelicula/reparto';
+import { cargarPiezas } from '@/personaje/marioneta';
+import { rutaPieza } from '@/personaje/ruta';
 
 // El reproductor de la película: la pinta fotograma a fotograma, lleva la voz
 // de la narradora a cada tramo y pone los subtítulos.
@@ -30,6 +33,71 @@ export function FilmPlayer({
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const film = useRef<Pelicula | null>(null);
+  // los personajes van en un lienzo encima del dibujo
+  const lienzo = useRef<HTMLCanvasElement>(null);
+  const elenco = useMemo(() => (data.papeles ? prepararReparto(data) : null), [data]);
+  const personajes = useRef<((t: number) => void) | null>(null);
+  useEffect(() => {
+    personajes.current = null;
+    if (!elenco) return;
+    let sigue = true;
+    let roto = false;
+    // en un móvil justo de fuerza se redibujan menos veces, y la película no se frena
+    // (el coste es lo que tarda en llegar el fotograma siguiente: incluye pintarlo de verdad)
+    let coste = 0;
+    let hecho = -1;
+    let cuando = 0;
+    let pintado = false;
+    let fino = 2;
+    cargarPiezas(rutaPieza).then(
+      () => {
+        if (!sigue) return;
+        personajes.current = (time) => {
+          const c = lienzo.current;
+          const f = film.current;
+          if (!c || !f || roto) return;
+          const ahora = performance.now();
+          if (pintado) {
+            coste = coste * 0.8 + Math.min(300, ahora - cuando) * 0.2;
+            if (coste > 45) fino = 1.25;
+          }
+          pintado = false;
+          const espera = coste > 24 ? coste * 2 : 0;
+          // (al saltar a otro momento, siempre)
+          if (ahora - cuando < espera && Math.abs(time - hecho) < 0.2) return;
+          cuando = ahora;
+          hecho = time;
+          pintado = true;
+          const esc = (c.clientWidth / 720) * Math.min(fino, window.devicePixelRatio || 1);
+          if (!esc) return;
+          const w = Math.round(720 * esc);
+          const h = Math.round(1280 * esc);
+          if (c.width !== w || c.height !== h) {
+            c.width = w;
+            c.height = h;
+          }
+          c.dataset.esc = String(esc);
+          const x = c.getContext('2d')!;
+          x.setTransform(1, 0, 0, 1, 0, 0);
+          x.clearRect(0, 0, w, h);
+          x.setTransform(esc, 0, 0, esc, 0, 0);
+          try {
+            pintarReparto(x, time, f.plan, elenco, f.sitio);
+          } catch (e) {
+            // (si un personaje falla, la película sigue sin ellos)
+            roto = true;
+            c.width = 1;
+            console.warn('personajes', e);
+          }
+        };
+      },
+      () => {},
+    );
+    return () => {
+      sigue = false;
+      personajes.current = null;
+    };
+  }, [elenco]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const t = useRef(0);
   const stop = useRef(paused);
@@ -95,6 +163,7 @@ export function FilmPlayer({
         for (const [en, son] of efectos) if (antes < en && time >= en) sonar(son);
       antes = time;
       film.current?.pintar(time);
+      personajes.current?.(time);
       cb.current.onTime?.(time, plan.total);
       if (time >= plan.total && !ended.current) {
         ended.current = true;
@@ -240,6 +309,13 @@ export function FilmPlayer({
           style={{ width: '100%', height: '100%', display: 'block' }}
           preserveAspectRatio="xMidYMid meet"
         />
+        {elenco && (
+          <canvas
+            ref={lienzo}
+            aria-hidden
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+          />
+        )}
         {shown && (
           <div
             style={{

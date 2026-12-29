@@ -107,7 +107,7 @@ export type Persona = {
   lat?: number;
   lng?: number;
   tz?: string;
-  /** su personaje (o uno sencillo si aún no lo ha hecho) */
+  /** su personaje, si se lo ha hecho (si no, no sale) */
   personaje?: Personaje;
 };
 
@@ -189,6 +189,7 @@ export type Pieza = {
   at: number;
   tz: string;
   author: string;
+  authorId?: string;
   /** Lo que enseña el calendario (el día, o el año) y «miércoles 00:45». */
   badge: string;
   when: string;
@@ -196,9 +197,55 @@ export type Pieza = {
   text?: string;
   photo?: string;
   wave?: number[];
-  comments: { who: string; text: string }[];
+  comments: { who: string; whoId?: string; text: string }[];
   reactions: string[];
 };
+
+/** Los personajes de una publicación. */
+export type Papel = {
+  autor?: Persona;
+  /** quien la comenta (dice su comentario) o se apunta al reto */
+  otro?: Persona;
+  dice?: string;
+  /** el momento grande de la película: uno solo, con el personaje a media pantalla */
+  grande?: boolean;
+};
+
+/**
+ * Quién sale en cada publicación: quien la hizo y, solo de vez en cuando, quien
+ * la comentó (nunca en dos seguidas). Solo salen quienes tienen su personaje.
+ */
+export function repartir(d: DatosPelicula): Record<string, Papel> | undefined {
+  const con = d.people.filter((p) => p.personaje);
+  if (!con.length) return undefined;
+  const busca = (id?: string, nombre?: string) => {
+    if (id) return con.find((p) => p.id === id);
+    // sin id solo vale el nombre si no hay dos personas que se llamen igual
+    const iguales = d.people.filter((p) => p.name === nombre);
+    return iguales.length === 1 && iguales[0].personaje ? iguales[0] : undefined;
+  };
+  const papeles: Record<string, Papel> = {};
+  let antesDos = false;
+  for (const p of d.pieces) {
+    const autor = busca(p.authorId, p.author);
+    const c = p.comments[0];
+    let otro = c ? busca(c.whoId, c.who) : undefined;
+    let dice = otro ? c?.text : undefined;
+    if (p.tipo === 'retoNuevo' && !otro)
+      otro = (p.extra?.quienes ?? []).map((n) => busca(undefined, n)).find((x) => x && x !== autor);
+    if (otro === autor || antesDos) otro = dice = undefined;
+    antesDos = !!autor && !!otro;
+    if (autor || otro) papeles[p.id] = { autor, otro, dice };
+  }
+  // el momento grande: el que más os llegó, si quien lo hizo tiene personaje
+  const cuanto = (p: Pieza) => p.reactions.length + p.comments.length + (p.id === d.lovedId ? 100 : 0);
+  const mejor = d.pieces
+    .filter((p) => papeles[p.id]?.autor && !p.extra?.juego)
+    .sort((a, b) => cuanto(b) - cuanto(a))[0];
+  if (mejor) papeles[mejor.id].grande = true;
+  // (aunque ninguna publicación sea suya, salen en el reloj, la libreta y el final)
+  return papeles;
+}
 
 /** Un tramo de voz: el texto y, si hay audio, de qué segundo a qué segundo. */
 export type Voz = { text: string; from?: number; to?: number };
@@ -251,8 +298,8 @@ export type DatosPelicula = {
   };
   lovedId?: string;
   ongoing: boolean;
-  /** Los personajes salen por encima (ver reparto.ts): sobran las caras con la inicial. */
-  reparto?: boolean;
+  /** Qué personajes salen en cada publicación (por su id). Sin esto, la película de siempre. */
+  papeles?: Record<string, Papel>;
 };
 
 export type Tramo = [number, number];
@@ -314,7 +361,8 @@ export function planificar(d: DatosPelicula): Plan {
     say(vs, v);
     tv = vs + durVoz(v);
     // los minijuegos tienen más que contar (la lupa que se aleja, la tira que se abre…)
-    const b = Math.max(a + (p.extra?.juego ? 5.8 : 3.0), tv);
+    const minimo = p.extra?.juego ? 5.8 : d.papeles?.[p.id]?.grande ? 6 : 3.0;
+    const b = Math.max(a + minimo, tv);
     t = b;
     return { id: p.id, a, b };
   });

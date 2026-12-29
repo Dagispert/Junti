@@ -6,7 +6,7 @@
 
 import { ease, ellipse, lerp, roundRect, span } from '@/lib/doodle-ink';
 
-import type { DatosPelicula, Pieza } from './guion';
+import type { DatosPelicula, Papel, Pieza } from './guion';
 import { el, lineas, mover, opacidad, revelar, type Taller, texto, uid, ver } from './tinta';
 
 const W = 720,
@@ -35,18 +35,29 @@ const norm = (s: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-/**
- * Monta la mesa dentro de «parent» y devuelve cómo pintarla en cada instante.
- * «piezas»: cuándo entra y sale cada momento; «fin»: cuándo se va la mesa.
- */
+/** La publicación en pantalla: su matriz, su tamaño, y desde qué altura (en sus medidas) no tapa nada. */
+export type Sitio = { m: [number, number, number, number, number, number]; z: number; limpio: number };
+/** Con personajes, cada publicación queda arriba y ellos pisan aquí, por encima de los subtítulos. */
+export const TECHO = 134, PISO = 1048;
+const PERSONAJE = 340;
+/** El momento grande: cuándo se acerca el personaje (desde que empieza su publicación). */
+export const seAcerca = (dura: number) => Math.max(3.1, dura * 0.5);
+
+/** De qué lado sale quien hizo la publicación (alterna). */
+export const ladoAutor = (i: number) => (i % 2 ? 1 : -1);
+
 export type Mesa = {
   pintar: (t: number) => void;
   /** Dónde sale (en pantalla) la etiqueta del primer día, y a qué escala. */
   etiqueta: () => { x: number; y: number; z: number };
-  /** El grupo de cada carta (los personajes se colocan sobre ellas y se mueven con la mesa). */
-  carta: (i: number) => SVGGElement | undefined;
+  /** Dónde está en pantalla la publicación i (para poner encima a los personajes). */
+  sitio: (i: number, t: number) => Sitio;
 };
 
+/**
+ * Monta la mesa dentro de «parent» y devuelve cómo pintarla en cada instante.
+ * «piezas»: cuándo entra y sale cada momento; «fin»: cuándo se va la mesa.
+ */
 export function montarMesa(o: {
   T: Taller;
   defs: Element;
@@ -105,6 +116,8 @@ export function montarMesa(o: {
   // torcidas). Su tamaño se calcula para que todo quepa en la zona segura.
   type Carta = {
     p: Pieza;
+    papel?: Papel;
+    limpio: number;
     x: number;
     y: number;
     alto: number;
@@ -853,7 +866,7 @@ export function montarMesa(o: {
         mover(bandera, { ox: px, oy: y0 + hB / 2, sx: Math.max(0.001, kb) });
         caras.forEach((c, k) => {
           const kc = S(u, enSemi(pz0 + 2.0) - pz0 + k * semi * 2, 0.4, ease.back);
-          mover(c.c, { ox: c.cx, oy: c.cy, s: d.reparto ? 0 : kc });
+          mover(c.c, { ox: c.cx, oy: c.cy, s: kc });
         });
         if (nadie) opacidad(nadie, S(u, 2.0, 0.4));
       });
@@ -1321,12 +1334,15 @@ export function montarMesa(o: {
     // (con otro nombre: las animaciones de arriba siguen usando «y0»)
     const yN = y0 + altoTarjeta + 22;
     // las notas de los comentarios
-    const cs = p.comments.slice(0, 2);
+    // (con personajes: el comentario lo dice quien lo escribió o, si no sale, queda
+    // una sola nota, en el lado que ellos dejan libre)
+    const papel = d.papeles?.[p.id];
+    const cs = p.comments.slice(0, papel ? (papel.dice ? 0 : papel.otro && papel.autor ? 0 : 1) : 2);
     const NW = cs.length > 1 ? 262 : 380;
     const notas = cs.map((c, j) => {
       const f = ajustar(`${c.who}: ${c.text}`, NW - 34, [30, 27, 25], 4);
       const hN = Math.round(f.lines.length * f.size * 1.2 + 34);
-      const nx = cs.length > 1 ? (j ? 8 + NW / 2 : -8 - NW / 2) : 0;
+      const nx = papel ? ladoAutor(i) * -108 : cs.length > 1 ? (j ? 8 + NW / 2 : -8 - NW / 2) : 0;
       const ng = el('g', {}, g);
       T.tinta(ng, roundRect(-NW / 2, 0, NW, hN, 8), {
         color: TINTA,
@@ -1397,8 +1413,13 @@ export function montarMesa(o: {
       texto(pg, em, { x: px, y: py + 13, size: 36, hand: false });
       return { g: pg, rayos };
     });
+    // hasta dónde llega lo que no se puede tapar: la foto entera (con sus caras) o, si no
+    // es una instantánea sin frase, toda la tarjeta
+    const limpio = foto && !p.text ? IMG.bottom + 16 : yN - 10;
     return {
       p,
+      papel,
+      limpio,
       x,
       y,
       alto,
@@ -1420,8 +1441,15 @@ export function montarMesa(o: {
     };
   });
 
+  const centroSeguro = (ARRIBA + ABAJO) / 2;
   // la cámara de la mesa: encuadra cada carta (y al final, todas)
-  const encuadre = (c: Carta) => {
+  const encuadre = (c: Carta, cerca = 0) => {
+    if (c.papel) {
+      // la publicación, arriba; debajo, sitio para los personajes
+      const hueco = Math.min(1, Math.max(0.6, (PISO - TECHO - PERSONAJE) / c.limpio));
+      const z = lerp(hueco, Math.min(hueco, (630 - TECHO) / c.limpio), cerca);
+      return { x: c.x, y: c.y + (centroSeguro - TECHO) / z, z };
+    }
     const z = Math.min(1, (ABAJO - ARRIBA - 30) / c.alto, 660 / 600);
     return { x: c.x, y: c.y + c.alto / 2, z };
   };
@@ -1440,8 +1468,6 @@ export function montarMesa(o: {
         };
       })()
     : { x: 0, y: 0, z: 1 };
-  const centroSeguro = (ARRIBA + ABAJO) / 2;
-
   const da = piezas[0]?.a ?? 0;
   // al acabar, la mesa se queda quieta y sus fotos vuelan a las casillas
   const congela = fin - 0.15;
@@ -1452,10 +1478,13 @@ export function montarMesa(o: {
     piezas.forEach((pz, i) => {
       if (t >= pz.a - 0.3) {
         const prev = i
-          ? encuadre(cartas[i - 1])
+          ? encuadre(cartas[i - 1], cartas[i - 1].papel?.grande ? 1 : 0)
           : { ...encuadre(cartas[0]), z: encuadre(cartas[0]).z * 0.8 };
         const k = S(t, pz.a - 0.3, 1.1, ease.inOut);
-        const cur = encuadre(cartas[i]);
+        const cur = encuadre(
+          cartas[i],
+          cartas[i].papel?.grande ? S(t, pz.a + seAcerca(pz.b - pz.a), 0.8, ease.inOut) : 0,
+        );
         cam = {
           x: lerp(prev.x, cur.x, k),
           y: lerp(prev.y, cur.y, k),
@@ -1607,8 +1636,7 @@ export function montarMesa(o: {
           r: lerp(n.r + 14, n.r, k),
           s: 0.7 + 0.3 * k,
         });
-        // (con personajes, los comentarios los dicen ellos)
-        opacidad(n.g, d.reparto ? 0 : Math.min(1, k * 2));
+        opacidad(n.g, Math.min(1, k * 2) * (c.papel?.grande ? 1 - S(u, seAcerca(pz.b - pz.a) - 0.2, 0.3) : 1));
       });
       // lo propio de cada tipo
       c.anims.forEach((f) => f(u));
@@ -1620,7 +1648,15 @@ export function montarMesa(o: {
 
   return {
     pintar: (t: number) => paints.forEach((p) => p(t)),
-    carta: (i) => cartas[i]?.g,
+    sitio: (i, t) => {
+      const c = cartas[i];
+      const k = camAt(Math.min(t, congela));
+      const p = aPantalla(c.x, c.y, k);
+      const an = (k.giro * Math.PI) / 180,
+        co = Math.cos(an) * k.z,
+        se = Math.sin(an) * k.z;
+      return { m: [co, se, -se, co, p.x, p.y], z: encuadre(c).z, limpio: c.limpio };
+    },
     etiqueta: () => {
       if (!cartas.length) return { x: CX, y: centroSeguro, z: 1 };
       const c = camAt(da + 0.1);

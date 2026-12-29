@@ -1,7 +1,6 @@
 // De los datos de la app (el resumen, la crónica de la narradora, las
 // personas) al guion de la película.
 
-import { provisional } from '@/personaje/tipos';
 import type { Group, Moment, Narration, Proposal, Question, Song, User } from '@/data/types';
 import { type buildStory, gapId, parseGap } from '@/lib/story';
 import { localHour } from '@/lib/geo';
@@ -15,6 +14,7 @@ import {
   type ExtraPieza,
   type JuegoPieza,
   type Pieza,
+  repartir,
   type TipoPieza,
   type Voz,
 } from './guion';
@@ -100,6 +100,7 @@ export function piezaExtra(
       at,
       tz: tz ?? user(by ?? '').tz ?? 'UTC',
       author: by ? first(by) : 'Junti',
+      authorId: by,
       badge: String(d.getDate()).padStart(2, '0'),
       when: `${DIAS[d.getDay()]} ${clockIn(tz ?? user(by ?? '').tz ?? 'UTC', at)}`,
       place: by ? user(by).city : undefined,
@@ -243,13 +244,14 @@ export function datosPelicula(
       at: m.createdAt,
       tz: m.authorTz,
       author: first(m.authorId),
+      authorId: m.authorId,
       badge: String(d.getDate()).padStart(2, '0'),
       when: `${DIAS[d.getDay()]} ${clockIn(m.authorTz, m.createdAt)}`,
       place: m.place?.name.split(',')[0] ?? user(m.authorId).city,
       text: m.text,
       photo: foto(m.imageUri),
       wave: m.voice?.waveform,
-      comments: m.comments.map((c) => ({ who: first(c.userId), text: c.text })),
+      comments: m.comments.map((c) => ({ who: first(c.userId), whoId: c.userId, text: c.text })),
       reactions: m.reactions.map((r) => r.emoji),
       ...tipoDeMomento(m, ex?.proposals ?? [], foto, first, ex?.moments ?? recap.moments),
     };
@@ -345,7 +347,7 @@ export function datosPelicula(
       lat: u.lat,
       lng: u.lng,
       tz: u.tz,
-      personaje: u.personaje ?? provisional(id),
+      personaje: u.personaje,
     };
   });
   let maxKm = 0;
@@ -371,7 +373,7 @@ export function datosPelicula(
   const mes = MESES[start.getMonth()];
   const last = new Date(recap.to - 1);
   const title = narration?.title || (recap.kind === 'week' ? 'Vuestra semana' : 'Vuestro mes');
-  return {
+  const datos: DatosPelicula = {
     kind: recap.kind,
     from: recap.from,
     to: recap.to,
@@ -435,6 +437,8 @@ export function datosPelicula(
     lovedId: recap.loved?.id,
     ongoing: recap.ongoing,
   };
+  datos.papeles = repartir(datos);
+  return datos;
 }
 
 /** Copia las fotos en la página (en pequeño), para que el vídeo exportado las lleve dentro. */
@@ -524,6 +528,7 @@ export function datosHistoria(
         at: memory.createdAt,
         tz: memory.authorTz,
         author: first(memory.authorId),
+        authorId: memory.authorId,
         badge: String(y),
         when: monthYear(memory.createdAt),
         place: memory.place?.name.split(',')[0],
@@ -533,8 +538,8 @@ export function datosHistoria(
         comments: [
           ...(memory.additions ?? [])
             .filter((a) => a.text)
-            .map((a) => ({ who: first(a.authorId), text: a.text! })),
-          ...memory.comments.map((c) => ({ who: first(c.userId), text: c.text })),
+            .map((a) => ({ who: first(a.authorId), whoId: a.authorId, text: a.text! })),
+          ...memory.comments.map((c) => ({ who: first(c.userId), whoId: c.userId, text: c.text })),
         ],
         reactions: memory.reactions.map((r) => r.emoji),
         // (en la historia, cada recuerdo según lo que lleva: foto que se revela,
@@ -619,14 +624,14 @@ export function datosHistoria(
       lat: u.lat,
       lng: u.lng,
       tz: u.tz,
-      personaje: u.personaje ?? provisional(id),
+      personaje: u.personaje,
     };
   });
   const loved = [...story.memories].sort(
     (a, b) => b.reactions.length + b.comments.length - (a.reactions.length + a.comments.length),
   )[0];
   const texts = story.memories.flatMap((m) => [m.text ?? '']);
-  return {
+  const datos: DatosPelicula = {
     kind: 'story',
     from: 0,
     to: 0,
@@ -672,4 +677,6 @@ export function datosHistoria(
     lovedId: loved?.id,
     ongoing: true,
   };
+  datos.papeles = repartir(datos);
+  return datos;
 }

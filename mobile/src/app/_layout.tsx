@@ -148,6 +148,7 @@ function Gate() {
         <Stack.Screen name="new-group" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="personaje" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="group-settings" options={{ presentation: 'modal' }} />
         <Stack.Screen name="add-song" options={{ presentation: 'modal' }} />
         <Stack.Screen name="event" options={{ presentation: 'modal' }} />

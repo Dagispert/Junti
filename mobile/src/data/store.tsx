@@ -8,6 +8,7 @@ import { extensionFor } from '@/lib/media';
 import { apuntarError } from '@/lib/errores';
 import { disablePush } from '@/lib/push';
 import { AVATAR_BUCKET, MEDIA_BUCKET, supabase } from '@/lib/supabase';
+import { leerPersonaje, type Personaje } from '@/personaje/tipos';
 
 import type {
   About,
@@ -57,6 +58,10 @@ type Store = {
   setGroupNickname: (groupId: string, nickname: string | null) => Promise<void>;
   /** place: la ciudad elegida en el buscador; null la quita; sin pasarla, no cambia. */
   saveProfile: (name: string, place?: Place | null) => Promise<void>;
+  /** Mi personaje (solo las elecciones; el dibujo lo hace cada móvil). */
+  /** La base de datos ya guarda personajes. */
+  hayPersonajes: boolean;
+  savePersonaje: (p: Personaje) => Promise<void>;
   createGroup: (name: string, description: string) => Promise<string>;
   joinGroup: (code: string) => Promise<string>;
   createInvite: (groupId: string) => Promise<string>;
@@ -409,6 +414,7 @@ function check<T>(result: { data: T; error: { message: string } | null }): T {
 }
 
 type Data = {
+  hayPersonajes: boolean;
   users: Record<string, User>;
   groups: Group[];
   moments: Moment[];
@@ -429,9 +435,19 @@ const EMPTY: Data = {
   events: [],
   questions: [],
   albums: [],
+  hayPersonajes: false,
 };
 
 async function load(me: string): Promise<Data> {
+  // Los personajes, aparte: si la base de datos aún no los tiene (falta la 0043),
+  // todo lo demás carga igual y no se ofrece crearlos.
+  const pidePersonajes = supabase
+    .from('profiles')
+    .select('id, personaje')
+    .then(
+      (r) => r,
+      () => ({ data: null, error: true }),
+    );
   const [
     memberships,
     groupRows,
@@ -527,11 +543,15 @@ async function load(me: string): Promise<Data> {
     ? await firmar(AVATAR_BUCKET, avatarPaths)
     : {};
 
+  const { data: personajes } = await pidePersonajes;
+  const personajeDe = new Map((personajes ?? []).map((p) => [p.id, leerPersonaje(p.personaje)]));
+
   const users: Record<string, User> = {};
   for (const p of profiles ?? []) {
     users[p.id] = {
       avatarUri: p.avatar_path ? avatars[p.avatar_path] : undefined,
       avatarPath: p.avatar_path ?? undefined,
+      personaje: personajeDe.get(p.id),
       id: p.id,
       name: p.name,
       // Quien decide no mostrar su ciudad no aparece en el mapa de los demás.
@@ -842,6 +862,7 @@ async function load(me: string): Promise<Data> {
   }));
 
   return {
+    hayPersonajes: !!personajes,
     users,
     groups,
     moments,
@@ -933,6 +954,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     me,
     groups: data.groups,
     moments: data.moments,
+    hayPersonajes: data.hayPersonajes,
     proposals: data.proposals,
     dismissed: data.dismissed,
     songs: data.songs,
@@ -996,6 +1018,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       olvidarFirmas();
       await supabase.auth.signOut();
     },
+    savePersonaje: async (p) => {
+      check(await supabase.from('profiles').update({ personaje: p }).eq('id', me));
+      await refresh();
+    },
+
     saveProfile: async (name, place) => {
       const where =
         place === undefined

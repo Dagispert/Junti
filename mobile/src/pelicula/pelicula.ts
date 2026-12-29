@@ -228,8 +228,8 @@ export class Pelicula {
   /** Los subtítulos van dentro del dibujo (así salen igual al exportar). */
   readonly subtitulos = true;
   private T = new Taller();
-  /** El grupo de cada momento, para colocar cosas encima. */
-  carta: (i: number) => SVGGElement | undefined = () => undefined;
+  /** Dónde está cada publicación, para poner encima a los personajes. */
+  sitio: Mesa['sitio'] | null = null;
   private paint: ((t: number) => void)[] = [];
 
   constructor(
@@ -1752,7 +1752,7 @@ export class Pelicula {
         },
       });
       mesa = m;
-      this.carta = m.carta;
+      this.sitio = m.sitio;
       this.paint.push(m.pintar);
     }
     // ── los subtítulos (dentro del dibujo, encima de todo) ──

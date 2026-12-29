@@ -197,7 +197,7 @@ export function CreadorPersonaje({ inicial, tema: t, ruta, sonido, onCambio, onG
 
   const terminar = async () => {
     setGuardando(true);
-    try { await onGuardar(p); setGesto('celebra'); setFin(true); vivo.current.meta = frente(vivo.current.meta); vivo.current.fiesta = ahora(); sonido?.('destello'); } finally { setGuardando(false); }
+    try { await onGuardar(p); setGesto('celebra'); setFin(true); vivo.current.meta = frente(vivo.current.meta); vivo.current.fiesta = ahora(); sonido?.('destello'); } catch { /* lo cuenta la pantalla */ } finally { setGuardando(false); }
   };
 
   // ───────── piezas de la interfaz ─────────
@@ -266,8 +266,8 @@ export function CreadorPersonaje({ inicial, tema: t, ruta, sonido, onCambio, onG
         <div className="cp-n cp-z">
           <h2>¡Aquí estás!</h2>
           <div className="cp-t">{MOVIMIENTOS.map(([g, n]) => <button key={g} type="button" aria-pressed={gesto === g} onClick={() => setGesto(g)}>{n}</button>)}</div>
-          <div className="cp-m"><div className="cp-av"><Mini p={p} vista={{ y: -105, alto: 440 }} ancho={52} alto={52} /></div><p><b>Tú</b>Así se te verá en los comentarios y en los juegos</p></div>
-          {interruptor('cara', 'Usarlo en lugar de mi foto')}
+          <div className="cp-m"><div className="cp-av"><Mini p={p} vista={{ y: -105, alto: 440 }} ancho={52} alto={52} /></div><p><b>Tú</b>Así saldrás en las historias de la semana, del mes y de vuestro grupo</p></div>
+          {onCerrar && <button type="button" className="cp-p cp-hecho" onClick={onCerrar}>Hecho</button>}
           <button type="button" className="cp-p cp-q" onClick={() => setFin(false)}>Seguir cambiando</button>
         </div>
       ) : (
@@ -311,7 +311,7 @@ nav.cp-t button[aria-selected=true]{background:var(--a);color:var(--oa)}
 .cp footer{padding:10px 16px max(12px,env(safe-area-inset-bottom));background:var(--c);border-top:1px solid var(--b)}
 .cp .cp-p{width:100%;min-height:52px;border-radius:26px;background:var(--a);color:var(--oa);font-weight:600;font-size:16px;transition:transform .15s}.cp .cp-p:active{transform:scale(.98)}.cp .cp-p:disabled{opacity:.5}
 .cp .cp-w .cp-p{width:auto;padding:0 24px}.cp .cp-q{background:var(--s);color:var(--t);margin-top:10px}
-.cp-z{padding-top:16px}.cp-z h2{margin:0 0 12px;font-size:26px;line-height:1.1}
+.cp .cp-hecho{margin-top:14px}.cp-z{padding-top:16px}.cp-z h2{margin:0 0 12px;font-size:26px;line-height:1.1}
 .cp-z .cp-t{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.cp-z .cp-t button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--s)}.cp-z .cp-t button[aria-pressed=true]{background:var(--a);color:var(--oa)}
 .cp-m{display:flex;gap:12px;align-items:center;background:var(--c);border:1px solid var(--b);border-radius:20px;padding:12px}.cp-m p{margin:0;color:var(--t2)}.cp-m b{display:block;color:var(--t)}
 .cp-av{width:52px;height:52px;border-radius:26px;overflow:hidden;background:#F6C98F;flex:none}
