@@ -62,7 +62,7 @@ def ejes_mano():
 EM = ejes_mano()
 def brazo(P):
     S = P
-    d = capsula(S, HOM, COD, 0.033, 0.0275)
+    d = capsula(S, HOM + dirb * 0.03, COD, 0.029, 0.0275)
     d = union(d, capsula(S, COD, MUN, 0.0275, 0.0215), 0.012)
     q = (S - MUN) @ EM
     if (EM[:, 2] @ v3(1, 0, 0)) < 0: q = q * v3(1, 1, 1)
