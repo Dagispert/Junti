@@ -7,8 +7,8 @@ import type { Pose } from '@/personaje/marioneta';
 import type { Personaje } from '@/personaje/tipos';
 
 export type Jugador = { id: string; nombre: string; personaje: Personaje };
-/** La marca de otra persona. «saltos» solo en la carrera: [paso en que toca, paso en que suelta]. */
-export type Marca = { jugador: Jugador; puntos: number; saltos?: [number, number][] };
+/** La marca de otra persona. «saltos» solo en la carrera: [paso en que toca, paso en que suelta]; «rastro» solo en el circuito: x, y y giro cada 0,2 s. */
+export type Marca = { jugador: Jugador; puntos: number; saltos?: [number, number][]; rastro?: number[] };
 export type Opciones<F> = {
   sitio: HTMLElement;
   semilla: number;
@@ -130,9 +130,54 @@ export class Audio {
     const o = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     o.buffer = b; f.type = 'lowpass'; f.frequency.value = corte; g.gain.value = vol; o.connect(f); f.connect(g); g.connect(this.salida()); o.start();
   }
+  /** El motor de un coche: suena seguido, y se le va diciendo lo deprisa que va (0–1). */
+  motor() {
+    const c = this.c; if (!c) return { pon: (_: number) => {}, fin: () => {} };
+    const a = c.createOscillator(), b = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    a.type = 'sawtooth'; b.type = 'square'; f.type = 'lowpass'; g.gain.value = 0; a.connect(f); b.connect(f); f.connect(g); g.connect(c.destination); a.start(); b.start();
+    return {
+      pon: (v: number) => { const t = c.currentTime; a.frequency.setTargetAtTime(48 + 92 * v, t, 0.06); b.frequency.setTargetAtTime(24.3 + 46 * v, t, 0.06); f.frequency.setTargetAtTime(220 + 520 * v, t, 0.06); g.gain.setTargetAtTime(this.callado ? 0 : 0.035 + 0.03 * v, t, 0.06); },
+      fin: () => { g.gain.setTargetAtTime(0, c.currentTime, 0.08); a.stop(c.currentTime + 0.5); b.stop(c.currentTime + 0.5); },
+    };
+  }
   bien() { [72, 76, 79, 84].forEach((n, i) => setTimeout(() => this.nota(n, 0.35), i * 85)); }
 }
 
 export const TINTA = '#1D1F22';
 export const LETRA = 'Inter, system-ui, -apple-system, sans-serif';
 export const MANO = 'Caveat_700Bold, Caveat, cursive';
+
+/** El bucle de dibujo: dt recortado (para no dar saltos) y el tiempo real, para vigilar la fluidez. */
+export function bucle(cada: (dt: number, real: number) => void) {
+  let id = 0, antes = 0, vivo = true;
+  const paso = (ms: number) => { if (!vivo) return; const real = antes ? (ms - antes) / 1000 : 0; antes = ms; id = requestAnimationFrame(paso); cada(Math.min(0.05, real), real); };
+  const vuelve = () => { antes = 0; };
+  document.addEventListener('visibilitychange', vuelve);
+  id = requestAnimationFrame(paso);
+  return () => { vivo = false; cancelAnimationFrame(id); document.removeEventListener('visibilitychange', vuelve); };
+}
+
+export type Lado = 'izq' | 'der' | 'arr' | 'aba';
+/** Deslizar el dedo (o las flechas). «seguido»: sin levantar el dedo se puede volver a girar. */
+export function deslizar(c: HTMLElement, a: Audio, f: (l: Lado) => void, seguido = false) {
+  let x = 0, y = 0, dedo = -1;
+  const baja = (e: PointerEvent) => { e.preventDefault(); a.despertar(); x = e.clientX; y = e.clientY; dedo = e.pointerId; };
+  const mueve = (e: PointerEvent) => {
+    if (e.pointerId !== dedo) return;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    x = e.clientX; y = e.clientY; if (!seguido) dedo = -1;
+    f(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : dy > 0 ? 'aba' : 'arr');
+  };
+  const sube = (e: PointerEvent) => { if (e.pointerId === dedo) dedo = -1; };
+  const tecla = (e: KeyboardEvent) => { const l = ({ ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'arr', ArrowDown: 'aba' } as Record<string, Lado>)[e.key]; if (l) { e.preventDefault(); a.despertar(); f(l); } };
+  c.addEventListener('pointerdown', baja); window.addEventListener('pointermove', mueve); window.addEventListener('pointerup', sube); window.addEventListener('pointercancel', sube); window.addEventListener('keydown', tecla);
+  return () => { window.removeEventListener('pointermove', mueve); window.removeEventListener('pointerup', sube); window.removeEventListener('pointercancel', sube); window.removeEventListener('keydown', tecla); };
+}
+
+/** Un aviso en una pastilla, centrado. */
+export function pastilla(x: CanvasRenderingContext2D, s: string, cx: number, cy: number, fondo = '#1D1F22', tinta = '#FFFFFF', px = 14) {
+  x.font = `700 ${px}px ${LETRA}`; const w = x.measureText(s).width + px * 1.7, h = px * 2;
+  x.beginPath(); x.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); x.fillStyle = fondo; x.fill();
+  x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, cx, cy + 0.5);
+}
