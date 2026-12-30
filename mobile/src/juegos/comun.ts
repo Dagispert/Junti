@@ -35,7 +35,9 @@ export function azarDe(semilla: number) {
 /** Un lienzo que llena su sitio. Dentro se trabaja siempre con «ancho» medidas de ancho. */
 export function lienzo(sitio: HTMLElement, ancho: number) {
   const c = document.createElement('canvas');
-  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+  // al dejar el dedo quieto, el iPhone saca la lupa: aquí no
+  c.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   sitio.append(c);
   const x = c.getContext('2d')!;
   const v = { c, x, alto: 1, esc: 1, quitar: () => {} };

@@ -63,10 +63,12 @@ export class Recorte {
   malla: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private tex: THREE.CanvasTexture[];
   n = -1;
-  constructor(t: Tira, r: THREE.WebGLRenderer, opaco = 1) {
+  constructor(t: Tira, r: THREE.WebGLRenderer, opaco = 1, conCurva = true) {
     this.tex = t.img.map((c) => { const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.generateMipmaps = false; x.minFilter = THREE.LinearFilter; r.initTexture(x); return x; });
     const g = new THREE.PlaneGeometry(t.w, t.h); g.translate(0, t.h / 2 - 8, 0);
-    this.malla = new THREE.Mesh(g, curvado(new THREE.MeshBasicMaterial({ transparent: true, opacity: opaco, alphaTest: 0.02, side: THREE.DoubleSide, toneMapped: false, fog: false, premultipliedAlpha: false })));
+    this.malla = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: opaco, alphaTest: 0.02, side: THREE.DoubleSide, toneMapped: false, fog: false, premultipliedAlpha: false }));
+    // (lejos de la cámara la curva lo deformaría: ahí va sin ella y de cara a la cámara)
+    if (conCurva) curvado(this.malla.material);
     this.dibujo(0);
   }
   dibujo(i: number) { if (i !== this.n) { this.n = i; this.malla.material.map = this.tex[i]; if (!this.malla.material.userData.ya) { this.malla.material.needsUpdate = true; this.malla.material.userData.ya = true; } } }
