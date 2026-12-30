@@ -91,13 +91,13 @@ export function hilo(o: Opciones<FinHilo>): Partida {
   const saleNube = () => { const g = new THREE.Group(), z = new THREE.Mesh(gNube, aparte); z.renderOrder = 800; g.add(z); mundo.add(g); nubes.push({ de: hueco(true), m: g, x: 0, y: 0, z: 0, r: 40, rayo: 0, carga: 0 }); };
 
   // ───────── el hilo ─────────
-  let empezado = false, fin = 0, giro = 0, puntos = 0, abrazos = 0, mayor = 0, km = 0, k = 0, bota = 0, dedo = -1, punta: P2 = [0, 0], atadas: Alguien[] = [], ruedo = 0, sigue = 0, ultimo = 0;
+  let empezado = false, fin = 0, giro = 0, puntos = 0, abrazos = 0, mayor = 0, km = 0, k = 0, bota = 0, dedo: number | null = null, punta: P2 = [0, 0], atadas: Alguien[] = [], ruedo = 0, sigue = 0, ultimo = 0;
   const restos: { a: P2; b: P2; t: number }[] = [], juntas: Junta[] = [], motas: { x: number; y: number; vx: number; vy: number; t: number; f: number }[] = [], letras: { s: string; x: number; y: number; t: number; g: number }[] = [];
   let anora: { quien: number; por: number } | null = null, otraAnora = 4, avisado = '', avisoT = 0;
   let mal = false;
   const di = (s: string, t = 1.3, malo = false) => { avisado = s; avisoT = t; mal = malo; };
   const mano = (a: Alguien): P2 => [a.x, a.y - 36 * a.e];
-  const cerca = (p: P2) => { let b: Alguien | null = null, d = 38; for (const a of todos) { if (!a.lista || a.junta) continue; const [i, j] = mano(a), q = Math.hypot(p[0] - i, (p[1] - j) * 0.8); if (q < d) { d = q; b = a; } } return b; };
+  const cerca = (p: P2) => { let b: Alguien | null = null, d = dedo === null ? 44 : 30; for (const a of todos) { if (!a.lista || a.junta) continue; const q = Math.hypot(p[0] - a.x, p[1] - Math.max(a.y - 66 * a.e, Math.min(a.y - 10, p[1]))); if (q < d) { d = q; b = a; } } return b; };
   const ata = (a: Alguien) => {
     const i = atadas.indexOf(a); if (i >= 0) { if (i === atadas.length - 2) { atadas.pop(); o.audio.nota(52, 0.2); } return; }
     if (atadas.length > 2) { const p = mano(atadas.at(-1)!), s = mano(a); for (let j = 0; j < atadas.length - 2; j++) if (cruza(p, s, mano(atadas[j]), mano(atadas[j + 1]))) { if (reloj - ultimo > 0.8) { ultimo = reloj; di('El hilo no se puede cruzar', 1, true); o.audio.golpe(300, 0.1, 0.3); } return; } }
@@ -105,10 +105,10 @@ export function hilo(o: Opciones<FinHilo>): Partida {
   };
   const corta = (p: P2) => {
     for (let i = 0; i < atadas.length; i++) { const a = mano(atadas[i]), b = i + 1 < atadas.length ? mano(atadas[i + 1]) : punta; restos.push({ a, b, t: 0 }); atadas[i].pena = 0.9; }
-    atadas = []; dedo = -1; ruedo = 0; o.audio.tono(900, 160, 0.22, 0.2, 'sawtooth'); o.audio.golpe(1400, 0.14, 0.4); di('¡Se ha cortado!', 1.3, true); for (let i = 0; i < 7; i++) motas.push({ x: p[0], y: p[1], vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 200, t: 0, f: 1 });
+    atadas = []; dedo = null; ruedo = 0; o.audio.tono(900, 160, 0.22, 0.2, 'sawtooth'); o.audio.golpe(1400, 0.14, 0.4); di('¡Se ha cortado!', 1.3, true); for (let i = 0; i < 7; i++) motas.push({ x: p[0], y: p[1], vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 200, t: 0, f: 1 });
   };
   const suelta = () => {
-    dedo = -1; const g = atadas; atadas = []; if (g.length < 2 || fin) return;
+    dedo = null; const g = atadas; atadas = []; if (g.length < 2 || fin) return;
     let largo = 0; for (let i = 1; i < g.length; i++) { const a = mano(g[i - 1]), b = mano(g[i]); largo += Math.hypot(a[0] - b[0], a[1] - b[1]); } km += Math.round(largo / 30);
     const doble = !!anora && g.some((a, i) => i > 0 && ((a.quien === anora!.quien && g[i - 1].quien === anora!.por) || (a.quien === anora!.por && g[i - 1].quien === anora!.quien)));
     const en = new THREE.Vector3(); g.forEach((a) => en.add(a.de)); en.normalize(); const queda = DURA - reloj;
@@ -126,14 +126,19 @@ export function hilo(o: Opciones<FinHilo>): Partida {
     while (k < marcas.length && puntos > marcas[k].puntos) o.onSuperar?.(marcas[k++].jugador);
   };
 
-  const aqui = (e: PointerEvent): P2 => { const b = c.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * 400, ((e.clientY - b.top) / b.height) * L.alto]; };
-  const abajo = (e: PointerEvent) => { e.preventDefault(); o.audio.despertar(); if (dedo >= 0 || fin) return; punta = aqui(e); dedo = e.pointerId; const a = cerca(punta); if (a) { empezado = true; ata(a); } };
-  const mueve = (e: PointerEvent) => {
-    if (e.pointerId !== dedo || fin) return; const p = aqui(e), a = punta, n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 12));
+  const aqui = (e: { clientX: number; clientY: number }): P2 => { const b = c.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * 400, ((e.clientY - b.top) / b.height) * L.alto]; };
+  const abajo = (e: PointerEvent) => { e.preventDefault(); o.audio.despertar(); if (dedo !== null || fin) return; punta = aqui(e); const a = cerca(punta); dedo = e.pointerId; if (a) { empezado = true; ata(a); } };
+  const lleva = (p: P2) => {
+    if (dedo === null || fin) return; const a = punta, n = Math.max(1, Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 12));
     // aunque el dedo vaya deprisa, no se salta a nadie por el camino
-    for (let i = 1; i <= n && dedo >= 0; i++) { punta = [a[0] + ((p[0] - a[0]) * i) / n, a[1] + ((p[1] - a[1]) * i) / n]; const z = cerca(punta); if (z && z !== atadas.at(-1)) { empezado = true; ata(z); } }
+    for (let i = 1; i <= n && dedo !== null; i++) { punta = [a[0] + ((p[0] - a[0]) * i) / n, a[1] + ((p[1] - a[1]) * i) / n]; const z = cerca(punta); if (z && z !== atadas.at(-1)) { empezado = true; ata(z); } }
   };
-  const sube = (e: PointerEvent) => { if (e.pointerId === dedo) suelta(); };
+  // (el número del dedo puede ser negativo en el iPhone: solo se compara, nunca se mira su signo)
+  const mueve = (e: PointerEvent) => { if (e.pointerId === dedo) lleva(aqui(e)); };
+  const sube = (e: PointerEvent) => { if (e.pointerId === dedo && !(e.type === 'pointercancel' && e.pointerType === 'touch')) suelta(); };
+  // y por si el móvil deja de mandar los «pointer» a medio arrastre, también se escuchan los toques de siempre
+  const toque = (e: TouchEvent) => { e.preventDefault(); const t = e.targetTouches[0]; if (t) lleva(aqui(t)); }, quita = (e: TouchEvent) => { if (!e.targetTouches.length && dedo !== null) suelta(); };
+  c.addEventListener('touchmove', toque, { passive: false }); c.addEventListener('touchend', quita); c.addEventListener('touchcancel', quita);
   c.addEventListener('pointerdown', abajo); window.addEventListener('pointermove', mueve); window.addEventListener('pointerup', sube); window.addEventListener('pointercancel', sube);
 
   const corazon = (cx: number, cyy: number, e: number, color: string) => { x.fillStyle = color; x.beginPath(); x.moveTo(cx, cyy + e); x.bezierCurveTo(cx - e * 1.5, cyy - e * 0.1, cx - e * 0.75, cyy - e * 1.25, cx, cyy - e * 0.4); x.bezierCurveTo(cx + e * 0.75, cyy - e * 1.25, cx + e * 1.5, cyy - e * 0.1, cx, cyy + e); x.fill(); };
@@ -176,7 +181,7 @@ export function hilo(o: Opciones<FinHilo>): Partida {
     if (corre && !anora && reloj > otraAnora) { const l = todos.filter((a) => a.quien < grupo.length && a.lista && !atadas.includes(a)); if (l.length > 1) { const a = l[Math.floor(az() * l.length)], b = l.filter((i) => i !== a)[Math.floor(az() * (l.length - 1))]; anora = { quien: a.quien, por: b.quien }; o.audio.nota(79, 0.2); o.audio.nota(76, 0.2); } }
 
     // aviones y tormentas, solo con la partida en marcha
-    const ps: P2[] = atadas.map(mano); if (dedo >= 0 && ps.length) ps.push(punta);
+    const ps: P2[] = atadas.map(mano); if (dedo !== null && ps.length) ps.push(punta);
     const alcanza = (p: P2, d: number) => ps.some((q, i) => i > 0 && aSegmento(p, ps[i - 1], q) < d);
     if (corre && reloj > otroAvion) { saleAvion(); otroAvion = reloj + Math.max(2.4, 6.2 - reloj * 0.065) * (0.8 + az() * 0.4); } if (corre && nubes.length < (reloj > 24 ? 1 : 0) + (reloj > 43 ? 1 : 0)) saleNube();
     for (const a of [...aviones]) {
@@ -193,7 +198,7 @@ export function hilo(o: Opciones<FinHilo>): Partida {
     x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const a of todos) if (a.lista && a.quien < grupo.length) { x.font = `800 12px ${LETRA}`; x.strokeStyle = '#FFFFFF'; x.lineWidth = 4; x.lineJoin = 'round'; x.strokeText(nombres[a.quien], a.x, a.y + 10); x.fillStyle = TINTA; x.fillText(nombres[a.quien], a.x, a.y + 10); }
     for (const j of juntas) if (j.t < 0.26) { const u = j.t / 0.26; cuerda(j.gente.map(mano), 1 - u * 0.4); }
-    if (ps.length > 1 || (ps.length && dedo >= 0)) cuerda(ps); for (const p of ps.slice(0, atadas.length)) { x.beginPath(); x.arc(p[0], p[1], 7, 0, 7); x.fillStyle = ROJO; x.fill(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; x.stroke(); }
+    if (ps.length > 1 || (ps.length && dedo !== null)) cuerda(ps); for (const p of ps.slice(0, atadas.length)) { x.beginPath(); x.arc(p[0], p[1], 7, 0, 7); x.fillStyle = ROJO; x.fill(); x.strokeStyle = '#FFFFFF'; x.lineWidth = 3; x.stroke(); }
     if (atadas.length > 1) pastilla(x, `+${valeAbrazo(atadas.length) * (final ? 2 : 1)}`, punta[0], Math.max(180, punta[1] - 62), ROJO, '#FFFFFF', 15);
     for (const q of [...restos]) { q.t += dt; if (q.t > 0.6) { restos.splice(restos.indexOf(q), 1); continue; } const y = 420 * q.t * q.t, cx = (q.a[0] + q.b[0]) / 2, cj = (q.a[1] + q.b[1]) / 2, u = 1 - q.t * 0.7; for (const p of [q.a, q.b]) cuerda([[p[0], p[1] + y * 0.4], [p[0] + (cx - p[0]) * 0.8 * u, p[1] + (cj - p[1]) * 0.8 * u + y]], 1 - q.t / 0.6); }
     // el bocadillo de quien echa de menos a alguien
