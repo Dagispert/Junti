@@ -172,6 +172,6 @@ export function piano(o: Opciones<FinPiano>): Partida {
   let quitado = false;
   const parar = (quitar = true) => { vivo = false; cancelAnimationFrame(id); window.removeEventListener('pointerup', arriba); window.removeEventListener('pointercancel', arriba); window.removeEventListener('keydown', tecla); window.removeEventListener('keyup', tecla); document.removeEventListener('visibilitychange', vuelve); if (quitar && !quitado) { quitado = true; quien.quitar(); gT.forEach((g) => g.dispose()); E.quitar(); L.quitar(); } };
   id = requestAnimationFrame(bucle);
-  if ((window as { __juntiPruebas?: boolean }).__juntiPruebas) (window as unknown as Record<string, unknown>).__piano = { sig: () => { const t = teclas[n]; if (!t || fallo) return null; const f = Math.max(0.1, t.y - pos + 0.4), [u, w] = enPantalla(cam, X(t.carril), 20, -f * F); return { u, w, n, f: t.y - pos, alto: t.alto, larga: !!larga }; } };
+  if ((window as { __juntiPruebas?: boolean }).__juntiPruebas) (window as unknown as Record<string, unknown>).__piano = { sig: (d = 0) => { const t = teclas[n + d]; if (!t || fallo) return null; const f = Math.max(0.1, t.y - pos + 0.4), [u, w] = enPantalla(cam, X(t.carril), 20, -f * F); return { u, w, n, f: t.y - pos, alto: t.alto, larga: !!larga }; } };
   return { parar };
 }
