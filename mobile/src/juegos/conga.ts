@@ -70,7 +70,7 @@ export function conga(o: Opciones<FinConga>): Partida {
     if (espera.i === i && espera.j === j) {
       n++; bota = 1; const s = espera; s.i = s.ai = ui; s.j = s.aj = uj; s.mira = ult.mira; fila.push(s);
       o.audio.tono(620, 1240, 0.14, 0.14); o.audio.nota(76 + [0, 3, 7][n % 3], 0.3);
-      while (k < marcas.length && n > marcas[k].puntos) o.onSuperar?.(marcas[k++].jugador);
+      while (k < marcas.length && n > marcas[k].puntos) { const q = marcas[k++]; o.onSuperar?.(q.jugador); }
       espera = nueva();
     }
   };

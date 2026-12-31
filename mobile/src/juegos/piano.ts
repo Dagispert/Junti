@@ -82,7 +82,7 @@ export function piano(o: Opciones<FinPiano>): Partida {
   const acaba = (ca: number, f: number, pronto = false) => { larga = null; fallo = { carril: ca, f, t: reloj, pronto }; o.audio.nota(38, 0.5); o.audio.nota(39, 0.5); o.audio.golpe(300, 0.25, 0.4); };
   const cuenta = (t: Tecla) => {
     t.tocada = reloj || 0.001; n++; bota = 1; baile++;
-    while (k < marcas.length && n > marcas[k].puntos) o.onSuperar?.(marcas[k++].jugador);
+    while (k < marcas.length && n > marcas[k].puntos) { const q = marcas[k++]; o.onSuperar?.(q.jugador); }
     if (teclas.length - n < 40) mas();
   };
   const suena = (t: Tecla) => { o.audio.nota(t.midi, 0.55); ondas.push({ x: X(t.carril), f: Math.max(pos + 0.1, t.y + 0.4), t: 0, c: PIEZAS[t.pieza].luz }); };

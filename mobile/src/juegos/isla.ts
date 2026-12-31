@@ -79,7 +79,7 @@ export function isla(o: Opciones<FinIsla>): Partida {
     movidas++; puntos += gana; t = 0; o.audio.golpe(700, 0.07, 0.2);
     if (gana) { bota = 1; for (const q of hechas) o.audio.nota(55 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28][q.v], 0.42); }
     if (mayor > visto) { visto = mayor; if (mayor > 2) { dicho = `¡${COSAS[mayor]}!`; dichoT = 1.5; contento = 1.3; } }
-    while (k < marcas.length && puntos > marcas[k].puntos) o.onSuperar?.(marcas[k++].jugador);
+    while (k < marcas.length && puntos > marcas[k].puntos) { const q = marcas[k++]; o.onSuperar?.(q.jugador); }
     sale(); piezas.at(-1)!.nace = reloj + 0.1;
   };
   const quita = deslizar(c, o.audio, mueve);

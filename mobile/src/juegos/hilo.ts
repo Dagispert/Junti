@@ -123,7 +123,7 @@ export function hilo(o: Opciones<FinHilo>): Partida {
     for (let i = 0; i < 6 + n * 3; i++) motas.push({ x: a, y: b - 40, vx: (Math.random() - 0.5) * (170 + n * 34), vy: -90 - Math.random() * (150 + n * 22), t: 0, f: i % 3 ? 0 : 2 });
     letras.push({ s: `+${j.vale}`, x: a, y: b - 96, t: 0, g: 24 + Math.min(20, n * 3) }); if (j.doble) di('¡Se echaban de menos! Vale doble', 1.7); else if (n >= 5) di(n >= 8 ? '¡Abrazo gigante!' : n > 6 ? '¡Menudo abrazo!' : '¡Abrazo de grupo!');
     const z = new THREE.Mesh(gLuz, mLuz), h = new THREE.Mesh(gLuz, mHalo), e = 2.6 + n * 0.75; z.position.copy(j.en).multiplyScalar(R * 1.03); h.scale.setScalar(2.1); z.add(h); globo.add(z); luces.push({ m: z, t: 0, e });
-    while (k < marcas.length && puntos > marcas[k].puntos) o.onSuperar?.(marcas[k++].jugador);
+    while (k < marcas.length && puntos > marcas[k].puntos) { const q = marcas[k++]; o.onSuperar?.(q.jugador); }
   };
 
   const aqui = (e: { clientX: number; clientY: number }): P2 => { const b = c.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * 400, ((e.clientY - b.top) / b.height) * L.alto]; };
